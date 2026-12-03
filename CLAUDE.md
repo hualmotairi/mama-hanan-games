@@ -1,4 +1,6 @@
-# Mama Hanan games: project notes
+# ألعاب بيت أمي حنان (Mama Hanan games): project notes
+
+Font: Playpen Sans Arabic (owner pick, 2026-12-03). Site name: «ألعاب بيت أمي حنان».
 
 Family game site (Arabic, RTL, phone first) for 7 players aged 17 to 54. Test version first; a daily driver later.
 

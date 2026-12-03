@@ -6,7 +6,7 @@
 <title>المربعات</title>
 <meta name="theme-color" content="#A3242B">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -111,8 +111,8 @@ if (gamePage('duel')) {
     await load().catch(() => {});
     $('#msg').textContent = 'ما انحفظت الحركة. جرّب مرة ثانية.';
   }
-  document.title = 'المربعات · ألعاب ماما حنان';
-  addEventListener('visibilitychange', () => { if (!document.hidden && D && !D.done) { document.title = 'المربعات · ألعاب ماما حنان'; load().catch(() => {}) } });
+  document.title = 'المربعات · ألعاب بيت أمي حنان';
+  addEventListener('visibilitychange', () => { if (!document.hidden && D && !D.done) { document.title = 'المربعات · ألعاب بيت أمي حنان'; load().catch(() => {}) } });
   (id ? load() : vList()).catch(e => { $('#app').innerHTML = `<p class="err">${esc(e.message)}</p><button class="btn main" onclick="location.reload()">حاول مرة ثانية</button>` });
 }
 </script>

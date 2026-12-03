@@ -81,7 +81,7 @@ function finish(g, result) {
 /* ---------- page parts ---------- */
 function gamePage(g) {
   if (!me()) { location.replace('./'); return false }
-  document.title = GAMES[g] + ' · ألعاب ماما حنان';
+  document.title = GAMES[g] + ' · ألعاب بيت أمي حنان';
   document.body.insertAdjacentHTML('afterbegin', `<header class="top small"><a href="./" class="back">الرئيسية</a>
     <h1>${GAMES[g]}</h1><span class="who">${prof(me()).e} ${esc(me())}</span></header><div class="band" aria-hidden="true"></div>`);
   flush().catch(() => {});

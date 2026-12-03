@@ -1,4 +1,4 @@
-# ألعاب ماما حنان
+# ألعاب بيت أمي حنان
 
 Short daily games for one family: word of the day, sudoku, a quiz and a two-phone dots and boxes duel. It has a weekly league and family stats.
 

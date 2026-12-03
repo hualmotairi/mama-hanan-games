@@ -2,7 +2,7 @@
 :root {
   --wool: #FFFCF7; --line: #E8DDCC; --sadu: #A3242B; --sadu-d: #7E1A20; --camel: #C9893B; --camel-l: #F3E3C7;
   --indigo: #2F4B7C; --indigo-l: #DCE4F1; --night: #2A2035; --stone: #756D62; --soft: #5E5566;
-  --ui: 'IBM Plex Sans Arabic', system-ui, sans-serif; --kufi: var(--ui);
+  --ui: 'Playpen Sans Arabic', system-ui, sans-serif; --kufi: var(--ui);
 }
 * { box-sizing: border-box }
 html { -webkit-text-size-adjust: 100% }
