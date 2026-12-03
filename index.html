@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ألعاب ماما حنان</title>
+<meta name="theme-color" content="#A3242B">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><h1>ألعاب ماما حنان</h1><p id="hello">تحدي كل يوم للعائلة</p></header>
+<div class="band" aria-hidden="true"></div>
+<main id="app"><p class="muted">جارِ التحميل…</p></main>
+<script src="logic.js"></script>
+<script src="questions.js"></script>
+<script src="core.js"></script>
+<script>
+let famSha = null, events = [], duels = [];
+
+/* ---------- load everything from the data repo ---------- */
+async function load() {
+  const f = await getFile('family.json'); setFam(f.data || []); famSha = f.sha;
+  if (!FAM.some(p => p.n === me())) return vPick();
+  await flush().catch(() => {});
+  const r = await api('git/trees/main?recursive=1');
+  if (!r.ok) throw new Error('تعذّر التحميل (' + r.status + ').');
+  // shortcut: reads every file on each visit; fine for one family for a year or so, then keep only recent weeks
+  const paths = (await r.json()).tree.map(t => t.path).filter(p => /^(log|duels)\/.+\.json$/.test(p));
+  const files = await Promise.all(paths.map(p => getFile(p).then(x => [p, x.data])));
+  events = files.filter(([p]) => p.startsWith('log/')).flatMap(([, d]) => d || []);
+  duels = files.filter(([p]) => p.startsWith('duels/')).map(([, d]) => d).filter(Boolean);
+  events = events.concat(queue()); // results still waiting on this phone count too
+  vHome();
+}
+
+/* ---------- who is playing on this phone ---------- */
+function vPick() {
+  $('#app').innerHTML = `<h2>منو يلعب؟</h2>
+    ${FAM.length ? `<div class="pick">${FAM.map(p => `<button class="btn" data-n="${esc(p.n)}">${who(p.n)}</button>`).join('')}</div>` : '<p>ما في أسماء بعد. أضف اسمك.</p>'}
+    <p><button class="btn wide" id="new">أضف اسم جديد</button></p>`;
+  document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { LSset('mh_player', b.dataset.n); start() });
+  $('#new').onclick = () => vProfile();
+}
+// Add a new player, or restyle an existing one (emoji and name colour)
+function vProfile(name, err) {
+  const old = name ? prof(name) : null;
+  let e = old?.e || EMOJIS[Math.random() * EMOJIS.length | 0], c = old?.c || COLORS[FAM.length % COLORS.length];
+  $('#app').innerHTML = `<form id="pf" class="setup"><h2>${old ? 'شكلك في الألعاب' : 'اسم جديد'}</h2>
+    ${old ? '' : `<label for="nm">الاسم</label><input id="nm" required minlength="2" maxlength="20" placeholder="مثال: حنان" autocomplete="given-name">`}
+    <p id="pv" class="preview" aria-live="polite"></p>
+    <h2 id="eh">اختر رمز</h2><div class="emo" role="group" aria-labelledby="eh">${EMOJIS.map(x => `<button type="button" data-e="${x}" aria-label="${x}">${x}</button>`).join('')}</div>
+    <h2 id="ch">اختر لون اسمك</h2><div class="cols" role="group" aria-labelledby="ch">${COLORS.map((x, i) => `<button type="button" data-c="${x}" style="background:${x}" aria-label="لون ${AR(i + 1)}"></button>`).join('')}</div>
+    ${err ? `<p class="err">${esc(err)}</p>` : ''}
+    <p><button class="btn main wide">${old ? 'حفظ' : 'إضافة واللعب بهذا الاسم'}</button></p>
+    <p><button type="button" class="btn wide" id="back">رجوع</button></p></form>`;
+  const paint = () => {
+    const n = old ? old.n : ($('#nm').value.trim() || 'اسمك');
+    $('#pv').innerHTML = `<span class="nm" style="color:${c}">${e} ${esc(n)}</span>`;
+    document.querySelectorAll('[data-e]').forEach(b => b.setAttribute('aria-pressed', b.dataset.e === e));
+    document.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c));
+  };
+  paint();
+  if (!old) $('#nm').oninput = paint;
+  document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { e = b.dataset.e; paint() });
+  document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { c = b.dataset.c; paint() });
+  $('#back').onclick = () => old ? vHome() : vPick();
+  $('#pf').onsubmit = async ev => {
+    ev.preventDefault();
+    const n = old ? old.n : $('#nm').value.trim().replace(/[\/\.]/g, '');
+    if (n.length < 2) return vProfile(name, 'اكتب اسم من حرفين أو أكثر.');
+    if (!old && FAM.some(p => p.n === n)) return vProfile(name, 'هذا الاسم موجود. اختره من القائمة.');
+    const next = FAM.filter(p => p.n !== n).concat({ n, e, c });
+    const r = await putFile('family.json', next, famSha, (old ? 'تعديل شكل: ' : 'لاعب جديد: ') + n);
+    if (!r || !r.ok) return load().catch(showErr); // someone changed the list at the same time: show the fresh one
+    famSha = (await r.json()).content.sha; setFam(next);
+    LSset('mh_player', n); start();
+  };
+}
+
+/* ---------- home ---------- */
+const hourName = h => `${AR(h % 12 || 12)} ${h < 12 ? 'الصبح' : h < 17 ? 'الظهر' : 'بالليل'}`;
+const top1 = (obj, better = (a, b) => a > b) => Object.entries(obj).reduce((x, y) => !x || better(y[1], x[1]) ? y : x, null);
+function vHome() {
+  const day = L.today(), week = L.weekOf(day), my = me();
+  $('#hello').textContent = `${new Date().getHours() < 12 ? 'صباح الخير' : 'مساء الخير'} يا ${prof(my).e} ${my}`;
+  const plays = events.filter(e => e.t === 'play'), all = plays.concat(L.duelResults(duels));
+  const todayMine = Object.fromEntries(L.counted(all).filter(e => e.by === my && e.day === day).map(e => [e.g, e]));
+  const myTurn = duels.filter(d => !d.done && d.turn === my), going = duels.filter(d => !d.done && (d.a === my || d.b === my));
+  const state = g => {
+    if (g === 'duel') return myTurn.length ? `<span class="state turn">دورك في ${AR(myTurn.length)}</span>` : going.length ? `<span class="state">${AR(going.length)} جارية</span>` : '';
+    const e = todayMine[g] || doneToday(g);
+    return e ? `<span class="state done">خلصتها: ${pl(e.pts, 'نقطة', 'نقاط')}</span>` : '<span class="state">ما لعبتها</span>';
+  };
+  const row = (g, glyph, desc) => `<li><a href="${g}.html"><span class="glyph" aria-hidden="true">${glyph}</span><span><b>${GAMES[g]}</b><small>${desc}</small></span>${state(g)}</a></li>`;
+
+  const lg = L.league(events, duels, week);
+  const lastWeek = L.weekOf(new Date(Date.parse(week) - 864e5).toISOString().slice(0, 10));
+  const champ = L.league(events, duels, lastWeek)[0];
+  const pending = queue().length;
+
+  $('#app').innerHTML = `
+    ${pending && cfg.token ? `<p class="note">في ${AR(pending)} نتيجة على هذا الجهاز ما وصلت بعد. بتنرسل لما يرجع النت.</p>` : ''}
+    <h2>ألعاب اليوم</h2>
+    <ul class="games">
+      ${row('word', 'ك', 'خمّن الكلمة في ٦ محاولات. نفس الكلمة للكل.')}
+      ${row('sudoku', '٩', 'سهل أو متوسط أو صعب. أسرع حل يتصدر.')}
+      ${row('quiz', '؟', 'اختر موضوع وجاوب ٦ أسئلة.')}
+      ${row('duel', '▦', 'سكّر المربعات قبل خصمك، كل واحد من تلفونه.')}
+    </ul>
+    <p class="muted">أول مرة تلعب كل لعبة في اليوم هي اللي تنحسب في الدوري. بعدها العب براحتك.</p>
+
+    <h2>دوري الأسبوع</h2>
+    ${lg.length ? `<table class="league"><thead><tr><th>#</th><th style="text-align:start">الاسم</th><th>ك</th><th>٩</th><th>؟</th><th>▦</th><th>المجموع</th></tr></thead><tbody>
+      ${lg.map((r, i) => `<tr class="${r.name === my ? 'me' : ''}"><td>${AR(i + 1)}</td><td class="n">${who(r.name)}</td><td>${AR(r.word)}</td><td>${AR(r.sudoku)}</td><td>${AR(r.quiz)}</td><td>${AR(r.duel)}</td><td class="t">${AR(r.total)}</td></tr>`).join('')}
+      </tbody></table>` : '<p>الدوري فاضي هالأسبوع. أول لعبة تفتتحه.</p>'}
+    ${champ ? `<p class="muted">بطل الأسبوع اللي فات: ${who(champ.name)} بـ ${pl(champ.total, 'نقطة', 'نقاط')}.</p>` : ''}
+    <p class="muted">النقاط: كلمة اليوم من ١ إلى ٦ حسب المحاولات، السودوكو ٣ أو ٤ أو ٦ حسب الصعوبة، كل إجابة صحيحة بنقطة، والمربعات ٤ للفوز و٢ للتعادل و١ للخسارة.</p>
+
+    <h2>أرقام العائلة</h2>
+    <ul class="facts">${facts(all, week)}</ul>
+
+    <h2>شنو يعجبنا</h2>
+    <ul class="facts">${insights(plays)}</ul>
+    <p class="muted">من تقييم «عجبتك؟» بعد كل لعبة، ومن المواضيع اللي تنختار أو تنترك في سؤال وجواب.</p>
+
+    <p class="row" style="margin-top:28px"><button class="btn" id="look">شكلي</button><button class="btn" id="swap">تغيير اللاعب</button><button class="btn" id="out">فصل هذا الجهاز</button></p>`;
+  $('#look').onclick = () => vProfile(my);
+  $('#swap').onclick = () => { LSset('mh_player', null); vPick() };
+  $('#out').onclick = () => { if (confirm('بينمسح رمز الدخول من هذا الجهاز، وبتحتاج تدخله مرة ثانية.')) { LSset('mh_token', null); location.reload() } };
+}
+
+function facts(all, week) {
+  const out = [], li = (a, b) => out.push(`<li><span>${a}</span><span>${b}</span></li>`), by = {};
+  const thisWeek = all.filter(e => L.weekOf(e.day) === week);
+  li('ألعاب هالأسبوع', `${pl(thisWeek.length, 'لعبة', 'ألعاب')}، ${pl(Math.round(thisWeek.reduce((s, e) => s + (e.sec || 0), 0) / 60), 'دقيقة', 'دقائق')}`);
+  all.forEach(e => (by[e.by] ||= []).push(e));
+  const streak = top1(Object.fromEntries(Object.entries(by).map(([n, es]) => [n, L.bestStreak(es.map(e => e.day))])));
+  if (streak && streak[1] > 1) li('أطول أيام لعب ورا بعض', `${who(streak[0])}: ${pl(streak[1], 'يوم', 'أيام')}`);
+  const sud = all.filter(e => e.g === 'sudoku').sort((a, b) => a.sec - b.sec)[0];
+  if (sud) li('أسرع سودوكو', `${who(sud.by)}: ${mmss(sud.sec)} (${L.LEVELS[sud.lv].name})`);
+  const wavg = {}; Object.entries(by).forEach(([n, es]) => { const w = es.filter(e => e.g === 'word' && e.win); if (w.length >= 3) wavg[n] = w.reduce((s, e) => s + e.n, 0) / w.length });
+  const wbest = top1(wavg, (a, b) => a < b);
+  if (wbest) li('أقل محاولات في كلمة اليوم', `${who(wbest[0])}: ${AR(wbest[1].toFixed(1))} بالمعدل`);
+  const acc = {}; Object.entries(by).forEach(([n, es]) => { const q = es.filter(e => e.g === 'quiz'); if (q.length >= 2) acc[n] = q.reduce((s, e) => s + e.ok, 0) / q.reduce((s, e) => s + e.of, 0) });
+  const abest = top1(acc);
+  if (abest) li('أعلى نسبة إجابات صحيحة', `${who(abest[0])}: ${AR(Math.round(abest[1] * 100))}٪`);
+  const night = {}; all.forEach(e => { const h = new Date(e.at).getHours(); if (h < 5) night[e.by] = (night[e.by] || 0) + 1 });
+  const owl = top1(night);
+  if (owl) li('سهران العائلة (بعد ١٢ بالليل)', `${who(owl[0])}: ${pl(owl[1], 'لعبة', 'ألعاب')}`);
+  const hours = {}; all.forEach(e => { const h = new Date(e.at).getHours(); hours[h] = (hours[h] || 0) + 1 });
+  const peak = top1(hours);
+  if (peak) li('أكثر وقت نلعب فيه', 'الساعة ' + hourName(+peak[0]));
+  const pairs = {}; L.duelResults(duels).filter(e => e.win).forEach(e => { const k = [e.by, e.vs].sort().join('|'); (pairs[k] ||= {})[e.by] = ((pairs[k] ||= {})[e.by] || 0) + 1 });
+  duels.filter(d => d.done).forEach(d => { const k = [d.a, d.b].sort().join('|'); pairs[k] ||= {} });
+  const draws = {}; duels.filter(d => d.done && !d.winner).forEach(d => { const k = [d.a, d.b].sort().join('|'); draws[k] = (draws[k] || 0) + 1 });
+  Object.keys(pairs).forEach(k => { const [a, b] = k.split('|'); li('مواجهات', `${who(a)} ${AR(pairs[k][a] || 0)} - ${AR(pairs[k][b] || 0)} ${who(b)}${draws[k] ? ` (${pl(draws[k], 'تعادل', 'تعادلات')})` : ''}`) });
+  return out.join('') || '<li><span>الأرقام تبدأ تطلع بعد أول كم لعبة.</span></li>';
+}
+
+function insights(plays) {
+  const out = [], face = v => v >= 2.5 ? '😍' : v >= 1.75 ? '🙂' : '😴';
+  for (const g of Object.keys(GAMES)) {
+    const rates = events.filter(e => e.t === 'rate' && e.g === g), opens = events.filter(e => e.t === 'open' && e.g === g).length;
+    const done = g === 'duel' ? duels.filter(d => d.done).length : plays.filter(e => e.g === g).length;
+    const started = g === 'duel' ? duels.length : opens;
+    if (!started && !done) { out.push(`<li><span>${GAMES[g]}</span><span>ما أحد جربها بعد</span></li>`); continue }
+    const avg = rates.length ? rates.reduce((s, e) => s + e.v, 0) / rates.length : null;
+    out.push(`<li><span>${GAMES[g]}</span><span>${avg ? face(avg) + ' ' : ''}خلصوها ${AR(done)} من ${AR(Math.max(started, done))}</span></li>`);
+  }
+  const shown = {}, picked = {};
+  events.filter(e => e.t === 'pick').forEach(e => { e.shown.forEach(t => shown[t] = (shown[t] || 0) + 1); if (e.picked) picked[e.picked] = (picked[e.picked] || 0) + 1 });
+  Object.keys(shown).sort((a, b) => (picked[b] || 0) / shown[b] - (picked[a] || 0) / shown[a])
+    .forEach(t => out.push(`<li><span>${esc(t)}</span><span>انختار ${AR(picked[t] || 0)} من ${pl(shown[t], 'مرة', 'مرات')}</span></li>`));
+  return out.join('');
+}
+
+/* ---------- connect this phone (done once by the owner) ---------- */
+function vSetup(err) {
+  $('#app').innerHTML = `<div class="setup"><h2>ربط هذا التلفون</h2>
+    ${err ? `<p class="err">${esc(err)}</p>` : ''}
+    <p>هذي الخطوة مرة وحدة لكل تلفون.</p>
+    <ol><li>افتح صفحة رمز دخول جديد في GitHub من <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">هنا</a>.</li>
+    <li>في <bdi dir="ltr">Repository access</bdi> اختر <bdi dir="ltr">Only select repositories</bdi> ثم <bdi dir="ltr">mama-hanan-games-data</bdi>.</li>
+    <li>في الصلاحيات خل <bdi dir="ltr">Contents</bdi> على <bdi dir="ltr">Read and write</bdi>.</li>
+    <li>اضغط <bdi dir="ltr">Generate token</bdi> وانسخ الرمز والصقه هنا. ينحفظ في هذا التلفون بس.</li></ol>
+    <label for="tk">رمز الدخول</label><input id="tk" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <p><button class="btn main wide" id="go">ربط</button></p></div>`;
+  $('#go').onclick = () => {
+    const t = cleanTok($('#tk').value);
+    if (!/^(github_pat_|ghp_)\w{20,}$/.test(t)) return vSetup('الرمز لازم يبدأ بـ github_pat_ وينسخ كامل.');
+    LSset('mh_token', t); cfg.token = t; start();
+  };
+}
+function showErr(e) {
+  if (e.auth) { LSset('mh_token', null); cfg.token = null; return vSetup(e.message) }
+  $('#app').innerHTML = `<h2>ما قدرنا نفتح الألعاب</h2><p>${esc(e.message)}</p><p><button class="btn main wide" onclick="location.reload()">حاول مرة ثانية</button></p>`;
+}
+function start() { load().catch(showErr) }
+cfg.token ? start() : vSetup();
+</script>
+</body>
+</html>

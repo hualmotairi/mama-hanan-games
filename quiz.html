@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سؤال وجواب</title>
+<meta name="theme-color" content="#A3242B">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app"></main>
+<script src="logic.js"></script>
+<script src="questions.js"></script>
+<script src="core.js"></script>
+<script>
+if (gamePage('quiz')) {
+  const day = L.today(), nKey = `mh_quizn:${me()}:${day}`, seenKey = `mh_seen:${me()}`;
+  let round = +(LS(nKey) || 0), topic, qs, i, marks, t0;
+
+  function vTopics() {
+    const shown = L.suggestTopics(TOPICS, me() + day + round), done = doneToday('quiz');
+    $('#app').innerHTML = `<h2>اختر موضوع</h2>
+      ${done ? `<p class="note">لعبتها اليوم وأخذت ${pl(done.pts, 'نقطة', 'نقاط')}. هذي الجولة للمتعة.</p>` : '<p>٦ أسئلة، من السهل للصعب. كل إجابة صحيحة بنقطة.</p>'}
+      <div class="opts">${shown.map(t => `<button class="btn" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+      <p><button class="btn wide" id="other">مواضيع ثانية</button></p>`;
+    document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
+      track('pick', 'quiz', { shown, picked: b.dataset.t }); // which topics people choose and which they skip
+      begin(b.dataset.t);
+    });
+    $('#other').onclick = () => { track('pick', 'quiz', { shown, picked: null }); round++; LSset(nKey, round); vTopics() };
+  }
+  function begin(t) {
+    topic = t; i = 0; marks = []; t0 = Date.now();
+    const seen = new Set(JSON.parse(LS(seenKey) || '[]'));
+    qs = L.quizRound(QUESTIONS, t, me() + day + round + t, seen);
+    if (!doneToday('quiz')) track('open', 'quiz');
+    LSset(seenKey, JSON.stringify([...seen, ...qs.map(q => q.id)].slice(-300)));
+    round++; LSset(nKey, round);
+    ask();
+  }
+  const dots = () => `<div class="dots" aria-label="السؤال ${AR(i + 1)} من ${AR(qs.length)}">${qs.map((_, k) => `<i class="${k < marks.length ? marks[k] ? 'ok' : 'no' : k === i ? 'now' : ''}"></i>`).join('')}</div>`;
+  function ask() {
+    const q = qs[i];
+    $('#app').innerHTML = `${dots()}<p class="muted" style="text-align:center">${esc(topic)} · ${['سهل', 'متوسط', 'صعب'][q.d - 1]}</p>
+      <p class="q" id="qt">${esc(q.text)}</p>
+      <div class="opts" role="group" aria-labelledby="qt">${q.options.map(o => `<button class="btn" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>
+      <p class="msg" id="msg" role="status"></p><div id="nx"></div>`;
+    document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => answer(b));
+  }
+  function answer(b) {
+    const q = qs[i], ok = b.dataset.o === q.right;
+    marks.push(ok);
+    document.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (x.dataset.o === q.right) x.classList.add('right') });
+    if (!ok) b.classList.add('wrong');
+    $('#msg').textContent = ok ? 'صح!' : `الجواب: ${q.right}`;
+    $('#nx').innerHTML = `<button class="btn main wide" id="next">${i < qs.length - 1 ? 'السؤال اللي بعده' : 'النتيجة'}</button>`;
+    $('#next').focus();
+    $('#next').onclick = () => { i++; i < qs.length ? ask() : end() };
+  }
+  function end() {
+    const ok = marks.filter(Boolean).length, sec = Math.round((Date.now() - t0) / 1000);
+    const first = finish('quiz', { topic, ok, of: qs.length, pts: ok, sec });
+    const text = `سؤال وجواب: ${topic} ${AR(ok)}/${AR(qs.length)}\n‏${marks.map(m => m ? '🟦' : '🟥').join('')}\n${SITE}`;
+    $('#app').innerHTML = `${dots()}<p class="q" style="text-align:center">${AR(ok)} من ${AR(qs.length)}${first ? ` · ${pl(ok, 'نقطة', 'نقاط')}` : ''}</p>
+      <p class="row"><button class="btn main" id="sh">شارك النتيجة</button><button class="btn" id="again">جولة ثانية</button><a class="btn" href="./">الدوري</a></p><div id="fun"></div>`;
+    $('#sh').onclick = () => shareText(text, $('#sh'));
+    $('#again').onclick = vTopics;
+    askFun($('#fun'), 'quiz');
+  }
+  vTopics();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سودوكو</title>
+<meta name="theme-color" content="#A3242B">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app"></main>
+<script src="logic.js"></script>
+<script src="core.js"></script>
+<script>
+if (gamePage('sudoku')) {
+  const day = L.today(), K = lv => `mh_sud:${me()}:${day}:${lv}`;
+  let lv = null, P = null, S = null, sel = -1, tick = null;
+
+  function vLevels() {
+    clearInterval(tick);
+    const done = doneToday('sudoku');
+    $('#app').innerHTML = `<h2>اختر الصعوبة</h2>
+      ${done ? `<p class="note">خلصت سودوكو اليوم (${L.LEVELS[done.lv].name}). أي حل ثاني للمتعة وما ينحسب في الدوري.</p>` : '<p>كل الأهل يحلون نفس اللغز اليوم. أسرع حل يتصدر.</p>'}
+      <div class="opts">${Object.entries(L.LEVELS).map(([k, v]) => {
+        const s = JSON.parse(LS(K(k)) || 'null');
+        return `<button class="btn${k === 'easy' ? ' main' : ''}" data-lv="${k}">${v.name}: ${pl(v.pts, 'نقطة', 'نقاط')}${s ? s.done ? ' · خلصته' : ' · كمّل' : ''}</button>`;
+      }).join('')}</div>`;
+    document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => openLv(b.dataset.lv));
+  }
+  function openLv(k) {
+    lv = k; P = L.sudoku(day + k, L.LEVELS[k].clues);
+    S = JSON.parse(LS(K(k)) || 'null') || { cells: P.puzzle.slice(), sec: 0, hints: 0 };
+    if (!S.sec && !doneToday('sudoku')) track('open', 'sudoku', { lv: k });
+    sel = S.cells.indexOf(0);
+    $('#app').innerHTML = `<p class="timer" id="tm" aria-live="off"></p><div class="sud" id="sud" role="grid" aria-label="لوحة السودوكو"></div>
+      <div class="pad" id="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-v="${n}">${AR(n)}</button>`).join('')}<button data-v="0" aria-label="مسح">⌫</button></div>
+      <p class="row"><button class="btn" id="hint">تلميح (+٣٠ ثانية)</button><button class="btn" id="lvls">الصعوبة</button></p><div id="after"></div>`;
+    $('#sud').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { sel = +b.dataset.i; draw() } };
+    $('#pad').onclick = e => { const b = e.target.closest('[data-v]'); if (b) put(+b.dataset.v) };
+    $('#hint').onclick = () => { if (sel >= 0 && !P.puzzle[sel]) { S.hints++; S.sec += 30; S.cells[sel] = P.solution[sel]; save(); check() } };
+    $('#lvls').onclick = vLevels;
+    if (!S.done) tick = setInterval(() => { if (!document.hidden) { S.sec++; $('#tm').textContent = mmss(S.sec); if (S.sec % 5 === 0) save() } }, 1000);
+    draw(); if (S.done) won(true);
+  }
+  const save = () => LSset(K(lv), JSON.stringify(S));
+  function put(v) {
+    if (S.done || sel < 0 || P.puzzle[sel]) return;
+    S.cells[sel] = v; save(); check();
+  }
+  function check() {
+    draw();
+    if (S.cells.every((v, i) => v === P.solution[i])) { S.done = true; save(); clearInterval(tick); won() }
+  }
+  function draw() {
+    const bad = L.conflicts(S.cells.slice()), R = sel / 9 | 0, C = sel % 9, B = (R / 3 | 0) * 3 + (C / 3 | 0), v = S.cells[sel];
+    $('#tm').textContent = mmss(S.sec);
+    $('#sud').innerHTML = S.cells.map((x, i) => {
+      const r = i / 9 | 0, c = i % 9, b = (r / 3 | 0) * 3 + (c / 3 | 0);
+      const cls = [P.puzzle[i] && 'given', i === sel ? 'sel' : v && x === v ? 'same' : sel >= 0 && (r === R || c === C || b === B) && 'peer', bad.has(i) && 'bad'].filter(Boolean).join(' ');
+      return `<button data-i="${i}" class="${cls}" aria-label="صف ${AR(r + 1)} عمود ${AR(c + 1)}${x ? ' ' + AR(x) : ' فاضي'}">${x ? AR(x) : ''}</button>`;
+    }).join('');
+  }
+  function won(replay) {
+    const pts = L.LEVELS[lv].pts;
+    const first = replay ? false : finish('sudoku', { lv, sec: S.sec, pts, hints: S.hints });
+    $('#pad').hidden = true; $('#hint').hidden = true;
+    const text = `سودوكو ${L.LEVELS[lv].name} ⏱ ${mmss(S.sec)} ✅${S.hints ? ' (' + AR(S.hints) + ' تلميح)' : ''}\n${SITE}`;
+    $('#after').innerHTML = `<p class="msg">انحلّت في ${mmss(S.sec)}${first ? ` · ${pl(pts, 'نقطة', 'نقاط')}` : ''}</p>
+      <p class="row"><button class="btn main" id="sh">شارك النتيجة</button><a class="btn" href="./">الدوري</a></p><div id="fun"></div>`;
+    $('#sh').onclick = () => shareText(text, $('#sh'));
+    if (!replay) askFun($('#fun'), 'sudoku');
+  }
+  addEventListener('keydown', e => { if (P && /^[0-9]$/.test(e.key)) put(+e.key); else if (P && e.key === 'Backspace') put(0) });
+  vLevels();
+}
+</script>
+</body>
+</html>

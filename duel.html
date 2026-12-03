@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المربعات</title>
+<meta name="theme-color" content="#A3242B">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app"><p class="muted">جارِ التحميل…</p></main>
+<script src="logic.js"></script>
+<script src="core.js"></script>
+<script>
+if (gamePage('duel')) {
+  const id = new URLSearchParams(location.search).get('id'), path = `duels/${id}.json`;
+  let D = null, sha = null, busy = false, poll = null;
+  const other = () => D.a === me() ? D.b : D.a;
+  const count = p => Object.values(D.boxes).filter(x => x === p).length;
+  const link = () => `${SITE}duel.html?id=${id}`;
+
+  /* ---------- no game open: start one, or continue ---------- */
+  async function vList() {
+    if (!cfg.token) { $('#app').innerHTML = '<p>هذا التلفون مو مربوط. افتح الصفحة الرئيسية أول.</p>'; return }
+    setFam((await getFile('family.json')).data || FAM); // new players may have joined since the home page was opened
+    const r = await api('contents/duels?ref=main');
+    const files = r.ok ? await r.json() : [];
+    const mine = (await Promise.all(files.map(f => getFile(f.path).then(x => x.data)))).filter(d => d && (d.a === me() || d.b === me()));
+    const going = mine.filter(d => !d.done).sort((x, y) => (y.turn === me()) - (x.turn === me()));
+    const rivals = FAM.filter(p => p.n !== me());
+    $('#app').innerHTML = `<p>صفّوا خطوط بين النقاط. اللي يسكّر مربع ياخذه ويلعب مرة ثانية. كل واحد يلعب من تلفونه، وفي أي وقت.</p>
+      ${going.length ? `<h2>المواجهات الجارية</h2><div class="opts">${going.map(d => {
+        const o = d.a === me() ? d.b : d.a;
+        return `<a class="btn${d.turn === me() ? ' main' : ''}" href="?id=${esc(d.id)}">ضد ${esc(whoTxt(o))}: ${d.turn === me() ? 'دورك' : 'دوره'}</a>`;
+      }).join('')}</div>` : ''}
+      <h2>تحدّى أحد</h2>
+      ${rivals.length ? `<div class="pick">${rivals.map(p => `<button class="btn" data-n="${esc(p.n)}">${who(p.n)}</button>`).join('')}</div>` : '<p>ما في أحد ثاني مسجّل بعد.</p>'}`;
+    document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => create(b.dataset.n));
+  }
+  async function create(opp) {
+    const nid = Date.now().toString(36), now = new Date().toISOString();
+    const d = { id: nid, a: me(), b: opp, lines: {}, boxes: {}, turn: me(), last: null, created: now, at: now };
+    const r = await putFile(`duels/${nid}.json`, d, null, `مواجهة جديدة: ${me()} ضد ${opp}`);
+    if (!r || !r.ok) return alert('ما قدرنا نبدأ المواجهة. تأكد من النت.');
+    location.search = '?id=' + nid;
+  }
+
+  /* ---------- a game ---------- */
+  async function load() {
+    const f = await getFile(path);
+    if (!f.data) { $('#app').innerHTML = '<p>ما لقينا هذي المواجهة.</p><a class="btn" href="duel.html">المواجهات</a>'; return }
+    const waiting = D && D.turn !== me() && !!poll;
+    D = f.data; sha = f.sha; draw();
+    if (waiting && D.turn === me() && !D.done) { navigator.vibrate?.(200); document.title = 'دورك! · المربعات' }
+  }
+  function draw() {
+    const mine = D.turn === me() && !D.done, sp = 60, o = 30, n = L.DB;
+    const xy = l => { const r = +l[1], c = +l[2]; return l[0] === 'h' ? [o + sp * c, o + sp * r, o + sp * (c + 1), o + sp * r] : [o + sp * c, o + sp * r, o + sp * c, o + sp * (r + 1)] };
+    const all = [];
+    for (let r = 0; r <= n; r++) for (let c = 0; c < n; c++) all.push(`h${r}${c}`);
+    for (let r = 0; r < n; r++) for (let c = 0; c <= n; c++) all.push(`v${r}${c}`);
+    let svg = '';
+    for (const [k, p] of Object.entries(D.boxes)) svg += `<rect class="box-${p === D.a ? 'a' : 'b'}" x="${o + sp * k[1] + 4}" y="${o + sp * k[0] + 4}" width="${sp - 8}" height="${sp - 8}" rx="3"/><text x="${o + sp * k[1] + sp / 2}" y="${o + sp * k[0] + sp / 2}">${prof(p).e}</text>`;
+    for (const l of all) {
+      const [x1, y1, x2, y2] = xy(l), on = D.lines[l];
+      const hit = !on && mine ? `<line class="hit" data-l="${l}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" tabindex="0" role="button" aria-label="خط"/>` : '';
+      svg += `${hit}<line class="ln${on ? ' on' : ''}${l === D.last ? ' last' : ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+    }
+    for (let r = 0; r <= n; r++) for (let c = 0; c <= n; c++) svg += `<circle class="dot" cx="${o + sp * c}" cy="${o + sp * r}" r="6"/>`;
+    const side = p => `<div class="p ${p === D.a ? 'a' : 'b'}${D.turn === p && !D.done ? ' on' : ''}">${who(p)}<b>${AR(count(p))}</b></div>`;
+    const status = D.done ? (D.winner ? (D.winner === me() ? 'فزت! 🏆' : `فاز ${who(D.winner)}`) : 'تعادل!') : mine ? 'دورك: صف خط' : `دور ${esc(other())}. نخبرك هني أول ما يلعب.`;
+    $('#app').innerHTML = `<div class="score2">${side(D.a)}<span class="muted">ضد</span>${side(D.b)}</div>
+      <p class="msg" id="msg" role="status">${status}</p>
+      <svg class="dbx" viewBox="0 0 ${2 * o + sp * n} ${2 * o + sp * n}" role="group" aria-label="لوحة المربعات">${svg}</svg>
+      <div id="after"></div>`;
+    $('.dbx').onclick = e => { const l = e.target.dataset?.l; if (l) move(l) };
+    $('.dbx').onkeydown = e => { const l = e.target.dataset?.l; if (l && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); move(l) } };
+    const after = $('#after');
+    if (D.done) {
+      const text = `المربعات ▦ ${whoTxt(D.a)} ${AR(count(D.a))} - ${AR(count(D.b))} ${whoTxt(D.b)}${D.winner ? ' 🏆 ' + D.winner : ''}\n${SITE}`;
+      after.innerHTML = `<p class="row"><button class="btn main" id="sh">شارك النتيجة</button><button class="btn" id="re">مواجهة ثانية</button><a class="btn" href="./">الدوري</a></p><div id="fun"></div>`;
+      $('#sh').onclick = () => shareText(text, $('#sh'));
+      $('#re').onclick = () => create(other());
+      if (!LS('mh_rated:' + id)) { askFun($('#fun'), 'duel'); $('#fun').addEventListener('click', () => LSset('mh_rated:' + id, 1), { once: true }) }
+    } else if (!mine) {
+      after.innerHTML = `<p><button class="btn wide" id="nudge">نبّه ${esc(other())} إن دوره</button></p>`;
+      $('#nudge').onclick = () => shareText(`دورك يا ${other()} في المربعات ▦\n${link()}`, $('#nudge'));
+    }
+    clearInterval(poll); poll = null;
+    // shortcut: polls GitHub every 4 s while the page is open; push notifications need a server, so the nudge button covers closed phones
+    if (!D.done && !mine) poll = setInterval(() => { if (!document.hidden && !busy) load().catch(() => {}) }, 4000);
+  }
+  async function move(l) {
+    if (busy || D.done || D.turn !== me()) return;
+    const before = JSON.stringify(D), closed = L.dbMove(D, l, me());
+    if (!closed) return;
+    busy = true;
+    D.last = l; D.at = new Date().toISOString();
+    if (!closed.length) D.turn = other();
+    if (L.dbDone(D)) {
+      const ca = count(D.a), cb = count(D.b);
+      Object.assign(D, { done: true, winner: ca === cb ? null : ca > cb ? D.a : D.b, endAt: D.at, endDay: L.today() });
+    }
+    draw();
+    const r = await putFile(path, D, sha, `${me()}: ${l}`);
+    busy = false;
+    if (r && r.ok) { sha = (await r.json()).content.sha; return }
+    D = JSON.parse(before); // not saved: show the board as it is on GitHub
+    await load().catch(() => {});
+    $('#msg').textContent = 'ما انحفظت الحركة. جرّب مرة ثانية.';
+  }
+  document.title = 'المربعات · ألعاب ماما حنان';
+  addEventListener('visibilitychange', () => { if (!document.hidden && D && !D.done) { document.title = 'المربعات · ألعاب ماما حنان'; load().catch(() => {}) } });
+  (id ? load() : vList()).catch(e => { $('#app').innerHTML = `<p class="err">${esc(e.message)}</p><button class="btn main" onclick="location.reload()">حاول مرة ثانية</button>` });
+}
+</script>
+</body>
+</html>
