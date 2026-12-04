@@ -9,8 +9,10 @@ const app = initializeApp({
   authDomain: 'mama-hanan-games.firebaseapp.com',
   databaseURL: 'https://mama-hanan-games-default-rtdb.europe-west1.firebasedatabase.app',
   projectId: 'mama-hanan-games',
+  messagingSenderId: '738240729049',
   appId: '1:738240729049:web:0e1d429fefbd31768613c8'
 });
+const VAPID = 'BIxbYLNgeZX29lu2xC_jvYWFrvfHZcyuKiP95-Q41CiQEaT69nwyJbCpiEEORZ3Qw55SY4pVVikKSKkTfuvYzpI'; // public half of the push key
 const auth = getAuth(app), db = getDatabase(app);
 const signedIn = new Promise((ok, fail) => {
   const off = onAuthStateChanged(auth, u => { if (u) { off(); ok(u) } });
@@ -30,6 +32,15 @@ const DB = {
   createDuel: d => set(r('duels/' + d.id), d),
   watchDuel: (id, cb) => onValue(r('duels/' + id), s => cb(duelOf(s.val()))),
   // fn gets the latest game and returns it changed, or undefined to cancel (not your turn, line taken)
-  moveDuel: (id, fn) => runTransaction(r('duels/' + id), d => d ? fn(duelOf(d)) : d).then(x => x.committed)
+  moveDuel: (id, fn) => runTransaction(r('duels/' + id), d => d ? fn(duelOf(d)) : d).then(x => x.committed),
+  // Turns on "your turn" notifications for a player on this phone; returns false when the phone can't do them
+  pushOn: async name => {
+    const { getMessaging, getToken, isSupported } = await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging.js');
+    if (!(await isSupported()) || await Notification.requestPermission() !== 'granted') return false;
+    const reg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
+    const token = await getToken(getMessaging(app), { vapidKey: VAPID, serviceWorkerRegistration: reg });
+    await set(r(`push/${name}/${token.slice(-40).replace(/[.#$\[\]\/]/g, '_')}`), token);
+    return true;
+  }
 };
 signedIn.then(() => resolveDB(DB), e => rejectDB(e));

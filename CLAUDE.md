@@ -27,3 +27,8 @@ Family game site (Arabic, RTL, phone first) for 7 players aged 17 to 54. Test ve
 
 ## Testing
 iPhone WebKit through Playwright on two phones, site files served at the real Pages URL, against real Firebase in a throwaway `f/test-e2e-*` family that the script deletes (script kept outside the repo). Numbers use English digits (owner, 2026-12-04).
+
+## Notifications (2026-12-04)
+- "Your turn" pushes: Firebase Cloud Messaging. Phones save tokens at `f/<code>/push/<name>/<key>`; `firebase-messaging-sw.js` shows them. iPhones need the site on the Home Screen first (`manifest.webmanifest`, `icon.png`).
+- Sender: Cloudflare Worker `worker/notify.js` at https://mama-hanan-notify.mama-hanan.workers.dev (owner's Cloudflare account, free plan). Secret `SA` = Firebase service account JSON, kept outside the repo in `../Mama Hanan private/`. Deploy: `wrangler deploy` in `worker/`.
+- Sent on: a new duel challenge, a move that passes the turn, and a finished duel.

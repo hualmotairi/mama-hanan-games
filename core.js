@@ -59,6 +59,11 @@ function finish(g, result) {
   return first;
 }
 
+/* ---------- "your turn" notifications, sent by the Cloudflare Worker in worker/notify.js ---------- */
+const PUSH_URL = 'https://mama-hanan-notify.mama-hanan.workers.dev';
+const notify = (to, title, body, url) => fetch(PUSH_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: cfg.code, to, title, body, url }) }).catch(() => {}); // a missed nudge is not worth an error on screen
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent), installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+
 /* ---------- page parts ---------- */
 function gamePage(g) {
   if (!me()) { location.replace('./'); return false }

@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
 <script src="themes.js"></script>
 </head>
 <body>
@@ -170,10 +171,27 @@ function vHome() {
     <ul class="facts">${insights(plays)}</ul>
     <p class="muted">من تقييم «عجبتك؟» بعد كل لعبة، ومن المواضيع اللي تنختار أو تنترك في سؤال وجواب.</p>
 
+    <h2>تنبيه «دورك»</h2>
+    <div id="push">${pushBox()}</div>
+
     <p class="row" style="margin-top:28px"><button class="btn" id="look">شكلي</button><button class="btn" id="swap">تغيير اللاعب</button><button class="btn" id="out">فصل هذا الجهاز</button></p>`;
   $('#look').onclick = () => vProfile(my);
+  $('#pon')?.addEventListener('click', async () => {
+    $('#pon').disabled = true;
+    const ok = await (await dbReady).pushOn(my).catch(() => false);
+    if (ok) LSset('mh_push:' + my, 1);
+    $('#push').innerHTML = ok ? pushBox() : '<p class="err">ما انفتحت التنبيهات. افتح إعدادات التلفون وخل الإشعارات مسموحة لهالموقع، وجرّب مرة ثانية.</p>';
+  });
   $('#swap').onclick = () => { LSset('mh_player', null); vPick() };
   $('#out').onclick = () => { if (confirm('بينمسح رمز العائلة من هذا الجهاز، وبتحتاج تدخله مرة ثانية.')) { LSset('mh_code', null); location.reload() } };
+}
+
+// iPhones only allow notifications for sites added to the Home Screen
+function pushBox() {
+  if (LS('mh_push:' + me())) return '<p>التنبيهات شغالة على هذا التلفون. بيوصلك تنبيه لما يجي دورك في المربعات.</p>';
+  if (isIOS && !installed) return '<p>عشان يوصلك تنبيه لما يجي دورك: اضغط زر المشاركة تحت في سفاري، بعدين «إضافة إلى الشاشة الرئيسية». افتح الألعاب من الأيقونة الجديدة وشغّل التنبيهات من هني.</p>';
+  if (!('Notification' in window)) return '<p class="muted">هذا المتصفح ما يدعم التنبيهات.</p>';
+  return '<p><button class="btn main wide" id="pon">شغّل التنبيهات</button></p>';
 }
 
 function facts(all, week) {

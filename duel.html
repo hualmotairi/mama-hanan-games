@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
 <script src="themes.js"></script>
 </head>
 <body>
@@ -46,6 +47,7 @@ if (gamePage('duel')) {
     const nid = Date.now().toString(36), now = new Date().toISOString();
     const d = { id: nid, a: me(), b: opp, n, turn: me(), created: now, at: now };
     try { await (await dbReady).createDuel(d) } catch { return alert('ما قدرنا نبدأ المواجهة. تأكد من النت.') }
+    await notify(opp, 'المربعات ▦', `${me()} يتحداك. أنت اللي بعده.`, `${SITE}duel.html?id=${nid}`);
     location.search = '?id=' + nid;
   }
 
@@ -96,18 +98,22 @@ if (gamePage('duel')) {
   async function move(l) {
     if (D.done || D.turn !== me() || D.lines[l]) return;
     // A transaction checks the move against the latest board, so a double tap or a second phone can't break the game
+    let passed = false;
     const ok = await (await dbReady).moveDuel(id, d => {
       if (d.done || d.turn !== me()) return;
       const closed = L.dbMove(d, l, me());
       if (!closed) return;
       d.last = l; d.at = new Date().toISOString();
-      if (!closed.length) d.turn = d.a === me() ? d.b : d.a;
+      passed = !closed.length;
+      if (passed) d.turn = d.a === me() ? d.b : d.a;
       if (L.dbDone(d)) {
         const ca = Object.values(d.boxes).filter(x => x === d.a).length, cb = Object.values(d.boxes).filter(x => x === d.b).length;
         Object.assign(d, { done: true, winner: ca === cb ? null : ca > cb ? d.a : d.b, endAt: d.at, endDay: L.today() });
       }
+      if (d.done) passed = true;
       return d;
     }).catch(() => null);
+    if (ok && passed) notify(other(), 'المربعات ▦', D.done ? `خلصت المواجهة ضد ${me()}. شوف النتيجة.` : `دورك ضد ${me()}`, link());
     if (ok === null) $('#msg').textContent = 'ما انحفظت الحركة. تأكد من النت وجرّب مرة ثانية.';
   }
   document.title = 'المربعات · ألعاب بيت أمي حنان';
