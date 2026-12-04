@@ -39,3 +39,5 @@ iPhone WebKit through Playwright on two phones, site files served at the real Pa
 - "Your turn" pushes: Firebase Cloud Messaging. Phones save tokens at `f/<code>/push/<name>/<key>`; `firebase-messaging-sw.js` shows them. iPhones need the site on the Home Screen first (`manifest.webmanifest`, `icon.png`).
 - Sender: Cloudflare Worker `worker/notify.js` at https://mama-hanan-notify.mama-hanan.workers.dev (owner's Cloudflare account, free plan). Secret `SA` = Firebase service account JSON, kept outside the repo in `../Mama Hanan private/`. Deploy: `wrangler deploy` in `worker/`.
 - Sent on: a new duel challenge, a move that passes the turn, and a finished duel.
+- Pushes are data only; `firebase-messaging-sw.js` shows them and first closes the older note with the same tag (iPhones ignore tags). Phones with notifications on get no in-app turn pop-up.
+- Speed: `db.js` clears Firebase's `previous_websocket_failure` mark on load, or every page after a quick page change falls back to slow long polling.
