@@ -7,12 +7,13 @@ Family game site (Arabic, RTL, phone first) for 7 players aged 17 to 54. Test ve
 ## Hosting
 - Site: public repo `hualmotairi/mama-hanan-games`, GitHub Pages at https://hualmotairi.github.io/mama-hanan-games/
 - Data: Firebase Realtime Database, project `mama-hanan-games` (Spark free plan, europe-west1), owned by the user's Google account. Phones sign in anonymously; everything sits under `f/<family code>/`. Rules allow read/write only for signed-in users at a known code; listing codes is denied. The family code is never committed: phones type it once or open the invite link `.../#k=<code>`.
-- Layout under the code: `family` (array of {n, e, c}), `log/<week Sunday>/<event id>` (play, open, rate, pick), `duels/<id>` (live dots and boxes, moves by transaction).
+- Layout under the code: `family` (array of {n, e, c, a: DiceBear SVG data URI, t: theme key or auto/custom, tc: two custom colours}), `log/<week Sunday>/<event id>` (play, open, rate, pick), `duels/<id>` (live dots and boxes, moves by transaction).
 - The old GitHub data repo `hualmotairi/mama-hanan-games-data` was copied to Firebase on 2026-12-04 and is kept only as a backup.
 
 ## Files
 - `logic.js` pure rules and stats (tested by `node tests/logic.test.js`); `core.js` offline queue, profiles, share and fun rating; `db.js` Firebase (module, resolves `dbReady`); one page per game.
 - `words.js` 5-letter answers (keyboard letters only, no hamza forms); `questions.js` quiz, 8 topics, 3 levels.
+- `themes.js` themes (everyday, seasonal by Hijri date, custom from two colours with contrast checks); `vendor/dicebear.js` bundled DiceBear 9.4.3, loaded only in the profile editor.
 - `fonts.html` font picker test page for the owner.
 
 ## Rules decided with the owner (2026-12-03)

@@ -19,10 +19,15 @@ const mmss = s => AR(`${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStar
 const EMOJIS = ['👑','🌸','🦋','🌙','🌟','🔥','⚡','🎮','🎧','📚','☕','🍰','🌴','🐪','🦅','🐱','🐶','🦁','🐼','🌊','⚽','🏀','🎨','🧠','😎','🤓','💎','🌹','🍉','🚗'];
 const COLORS = ['#A3242B','#2F4B7C','#19694F','#7A3E9D','#9C4615','#A0306E','#0F6E80','#5A4A2F'];
 let FAM = JSON.parse(LS('mh_family') || '[]');
-const setFam = f => { FAM = f; LSset('mh_family', JSON.stringify(f)) };
+const setFam = f => { FAM = f; LSset('mh_family', JSON.stringify(f)); if (me()) applyTheme(prof(me())) }; // the player's own theme follows their profile
 // the family list is editable by anyone with the family code, so only known emoji and colours reach the page
-const prof = n => { const p = FAM.find(p => p.n === n) || {}; return { n, e: EMOJIS.includes(p.e) ? p.e : '🙂', c: COLORS.includes(p.c) ? p.c : COLORS[1] } };
-const who = n => { const p = prof(n); return `<span class="nm" style="color:${p.c}"><span aria-hidden="true">${p.e}</span> ${esc(n)}</span>` };
+const okAvatar = a => typeof a === 'string' && a.startsWith('data:image/svg+xml') && a.length < 60000; // shown only inside <img>, where SVG can't run scripts
+const prof = n => {
+  const p = FAM.find(p => p.n === n) || {};
+  return { n, e: EMOJIS.includes(p.e) ? p.e : '🙂', c: COLORS.includes(p.c) ? p.c : COLORS[1], a: okAvatar(p.a) ? p.a : null, t: p.t, tc: p.tc };
+};
+const face = p => p.a ? `<img class="av" src="${esc(p.a)}" alt="">` : `<span aria-hidden="true">${p.e}</span>`;
+const who = n => { const p = prof(n); return `<span class="nm" style="color:${p.c}">${face(p)} ${esc(n)}</span>` };
 const whoTxt = n => prof(n).e + ' ' + n;
 const GAMES = { word: 'كلمة اليوم', sudoku: 'سودوكو', quiz: 'سؤال وجواب', duel: 'المربعات' };
 
@@ -59,7 +64,7 @@ function gamePage(g) {
   if (!me()) { location.replace('./'); return false }
   document.title = GAMES[g] + ' · ألعاب بيت أمي حنان';
   document.body.insertAdjacentHTML('afterbegin', `<header class="top small"><a href="./" class="back">الرئيسية</a>
-    <h1>${GAMES[g]}</h1><span class="who">${prof(me()).e} ${esc(me())}</span></header><div class="band" aria-hidden="true"></div>`);
+    <h1>${GAMES[g]}</h1><span class="who">${face(prof(me()))} ${esc(me())}</span></header><div class="band" aria-hidden="true"></div>`);
   flush().catch(() => {});
   return true;
 }

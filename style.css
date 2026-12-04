@@ -1,6 +1,8 @@
 /* Sadu weaving palette: wool, Sadu red, camel, indigo, night */
 :root {
-  --wool: #FFFCF7; --line: #E8DDCC; --sadu: #A3242B; --sadu-d: #7E1A20; --camel: #C9893B; --camel-l: #F3E3C7;
+  /* default theme (Sadu); core.js swaps these per player */
+  --wool: #FFFCF7; --card: #fff; --given: #F6F0E6; --line: #E8DDCC; --mline: #9A8C78; --sadu: #A3242B; --sadu-d: #7E1A20;
+  --camel: #C9893B; --camel-l: #F3E3C7; --camel-t: #8A5A1C; --on-camel: #2A2035;
   --indigo: #2F4B7C; --indigo-l: #DCE4F1; --night: #2A2035; --stone: #756D62; --soft: #5E5566;
   --ui: 'Playpen Sans Arabic', system-ui, sans-serif; --kufi: var(--ui);
 }
@@ -35,7 +37,7 @@ button { font: inherit; color: inherit; cursor: pointer }
 
 /* buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 8px 16px;
-  border: 2px solid var(--night); border-radius: 10px; background: #fff; font-weight: 500 }
+  border: 2px solid var(--night); border-radius: 10px; background: var(--card); font-weight: 500 }
 a.btn { text-decoration: none; color: inherit }
 .btn.main { background: var(--sadu); border-color: var(--sadu); color: #fff }
 .btn.wide { width: 100% }
@@ -49,7 +51,7 @@ a.btn { text-decoration: none; color: inherit }
 .games a { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 14px; padding: 14px 4px; color: inherit; text-decoration: none }
 .glyph { width: 56px; height: 56px; display: grid; place-items: center; font: 700 1.9rem/1 var(--kufi); color: #fff; background: var(--indigo); border-radius: 4px }
 .games li:nth-child(2) .glyph { background: var(--sadu) }
-.games li:nth-child(3) .glyph { background: var(--camel); color: var(--night) }
+.games li:nth-child(3) .glyph { background: var(--camel); color: var(--on-camel) }
 .games li:nth-child(4) .glyph { background: var(--night) }
 .games b { font-size: 1.15rem; font-weight: 600 }
 .games small { display: block; color: var(--soft); font-size: .88rem; line-height: 1.4 }
@@ -77,7 +79,7 @@ a.btn { text-decoration: none; color: inherit }
 
 /* picker and setup */
 .pick { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px }
-.setup input, .field { width: 100%; min-height: 48px; border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; background: #fff }
+.setup input, .field { width: 100%; min-height: 48px; border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; background: var(--card) }
 .setup ol { padding-inline-start: 1.2em }
 .note { background: var(--camel-l); border-inline-start: 5px solid var(--camel); padding: 10px 14px; border-radius: 4px }
 .err { color: var(--sadu) }
@@ -85,32 +87,32 @@ a.btn { text-decoration: none; color: inherit }
 /* word game */
 .board { display: grid; gap: 6px; max-width: 320px; margin: 10px auto }
 .board .r { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px }
-.tile { aspect-ratio: 1; display: grid; place-items: center; border: 2px solid var(--line); border-radius: 4px; font: 700 1.9rem/1 var(--ui); background: #fff }
+.tile { aspect-ratio: 1; display: grid; place-items: center; border: 2px solid var(--line); border-radius: 4px; font: 700 1.9rem/1 var(--ui); background: var(--card) }
 .tile.f { border-color: var(--night) }
 .tile.s2 { background: var(--indigo); border-color: var(--indigo); color: #fff }
-.tile.s1 { background: var(--camel); border-color: var(--camel); color: var(--night) }
+.tile.s1 { background: var(--camel); border-color: var(--camel); color: var(--on-camel) }
 .tile.s0 { background: var(--stone); border-color: var(--stone); color: #fff }
 .kb { display: grid; gap: 6px; margin-top: 14px; user-select: none; direction: ltr } /* same left-to-right key order as the phone keyboard */
 .kb .r { display: flex; gap: 4px; justify-content: center }
 .kb button { flex: 1; min-width: 0; height: 54px; border: 0; border-radius: 6px; background: var(--line); font-weight: 600; font-size: 1.15rem; padding: 0 }
 .kb .enter { flex: 0 0 45%; margin-inline-start: auto; background: var(--sadu); color: #fff; font-size: 1rem }
-.kb .s2 { background: var(--indigo); color: #fff } .kb .s1 { background: var(--camel) } .kb .s0 { background: var(--stone); color: #fff }
+.kb .s2 { background: var(--indigo); color: #fff } .kb .s1 { background: var(--camel); color: var(--on-camel) } .kb .s0 { background: var(--stone); color: #fff }
 .legend { display: flex; gap: 14px; justify-content: center; font-size: .82rem; color: var(--soft); margin: 4px 0 }
 .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-inline-end: 4px }
 .msg { text-align: center; min-height: 1.6em; font-weight: 600 }
 
 /* sudoku */
 .sud { display: grid; grid-template-columns: repeat(9, 1fr); max-width: 380px; margin: 8px auto; border: 3px solid var(--night); direction: ltr }
-.sud button { aspect-ratio: 1; border: 1px solid var(--line); background: #fff; font: 600 1.35rem/1 var(--ui); padding: 0; color: var(--indigo) }
-.sud button.given { color: var(--night); background: #F6F0E6 }
+.sud button { aspect-ratio: 1; border: 1px solid var(--line); background: var(--card); font: 600 1.35rem/1 var(--ui); padding: 0; color: var(--indigo) }
+.sud button.given { color: var(--night); background: var(--given) }
 .sud button.peer { background: var(--indigo-l) }
 .sud button.same { background: var(--camel-l) }
-.sud button.sel { background: var(--camel); color: var(--night) }
+.sud button.sel { background: var(--camel); color: var(--on-camel) }
 .sud button.bad { color: var(--sadu); text-decoration: underline wavy }
 .sud button:nth-child(9n+3), .sud button:nth-child(9n+6) { border-right: 2px solid var(--night) }
 .sud button:nth-child(n+19):nth-child(-n+27), .sud button:nth-child(n+46):nth-child(-n+54) { border-bottom: 2px solid var(--night) }
 .pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 380px; margin: 10px auto; direction: ltr }
-.pad button { min-height: 54px; border: 2px solid var(--night); border-radius: 8px; background: #fff; font: 600 1.4rem var(--ui) }
+.pad button { min-height: 54px; border: 2px solid var(--night); border-radius: 8px; background: var(--card); font: 600 1.4rem var(--ui) }
 .timer { text-align: center; font: 600 1.1rem var(--ui); color: var(--soft) }
 
 /* quiz */
@@ -127,24 +129,42 @@ a.btn { text-decoration: none; color: inherit }
 .score2 { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; text-align: center; margin: 10px 0 }
 .score2 .p { padding: 8px; border-radius: 8px; border: 2px solid transparent }
 .score2 .p b { display: block; font: 700 2rem/1 var(--kufi) }
-.score2 .p.a b { color: #8A5A1C } .score2 .p.b b { color: var(--indigo) }
+.score2 .p.a b { color: var(--camel-t) } .score2 .p.b b { color: var(--indigo) }
 .score2 .p.on { border-color: var(--night) }
 .dbx { display: block; width: 100%; max-width: 380px; margin: 0 auto; touch-action: manipulation }
 .dbx .hit { stroke: transparent; stroke-width: 24; stroke-linecap: round; cursor: pointer }
 .dbx .hit:hover + .ln, .dbx .hit:focus-visible + .ln { stroke: var(--camel); opacity: 1 }
-.dbx .ln { stroke: #9A8C78; stroke-width: 4; stroke-linecap: round; pointer-events: none }
+.dbx .ln { stroke: var(--mline); stroke-width: 4; stroke-linecap: round; pointer-events: none }
 .dbx .ln.on { stroke: var(--night); stroke-width: 7 } .dbx .ln.last { stroke: var(--sadu) }
 .dbx .dot { fill: var(--night) }
 .dbx .box-a { fill: var(--camel) } .dbx .box-b { fill: var(--indigo) }
 .dbx text { font: 700 22px var(--ui); fill: #fff; text-anchor: middle; dominant-baseline: central; pointer-events: none }
-.dbx .box-a + text { fill: var(--night) }
+.dbx .box-a + text { fill: var(--on-camel) }
 
 /* player profiles */
-.nm { font-weight: 600; white-space: nowrap }
+.nm { font-weight: 600; white-space: nowrap; background: var(--nmbg, none); padding: var(--nmpad, 0); border-radius: 8px }
 .emo { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px }
-.emo button, .cols button { min-height: 48px; border: 2px solid var(--line); border-radius: 10px; background: #fff; font-size: 1.5rem; padding: 0 }
-.emo button[aria-pressed=true], .cols button[aria-pressed=true] { border-color: var(--night); box-shadow: inset 0 0 0 3px #fff, 0 0 0 1px var(--night) }
+.emo button, .cols button { min-height: 48px; border: 2px solid var(--line); border-radius: 10px; background: var(--card); font-size: 1.5rem; padding: 0 }
+.emo button[aria-pressed=true], .cols button[aria-pressed=true] { border-color: var(--night); box-shadow: inset 0 0 0 3px var(--card), 0 0 0 1px var(--night) }
 .cols { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px }
 .cols button { border-radius: 50% }
 .preview { font-size: 1.5rem; text-align: center; margin: 12px 0 }
 .pick .btn { font-size: 1.1rem }
+
+/* avatars and the profile editor */
+.av { width: 1.6em; height: 1.6em; border-radius: 50%; vertical-align: middle; background: var(--camel-l) }
+.preview .av { width: 3.2em; height: 3.2em }
+.tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px }
+.tabs button { flex: none; min-height: 44px; padding: 6px 12px; border: 2px solid var(--line); border-radius: 99px; background: var(--card); font-size: .95rem }
+.tabs button[aria-pressed=true] { border-color: var(--night); background: var(--camel-l) }
+.avs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px }
+.avs button { min-width: 0; aspect-ratio: 1; border: 3px solid transparent; border-radius: 50%; padding: 0; background: none }
+.avs button[aria-pressed=true] { border-color: var(--night) }
+.avs img { width: 100%; height: 100%; border-radius: 50% }
+.themes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px }
+.themes button { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 10px; border: 2px solid var(--line); border-radius: 10px; background: var(--card); text-align: start; font-size: .95rem }
+.themes button[aria-pressed=true] { border-color: var(--night); box-shadow: 0 0 0 1px var(--night) }
+.sw { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line) }
+.mine { display: flex; gap: 12px; align-items: center; margin-top: 10px }
+.mine input[type=color] { width: 72px; height: 48px; border: 2px solid var(--line); border-radius: 10px; padding: 2px; background: var(--card) }
+.credits { font-size: .78rem; color: var(--soft); line-height: 1.5 }
