@@ -38,14 +38,14 @@ if (gamePage('vote')) {
          <div class="pick">${names.map(k => `<button class="btn" data-n="${esc(k)}">${who(k)}</button>`).join('')}</div>`);
     document.querySelectorAll('[data-n]').forEach(b => b.onclick = async () => {
       document.querySelectorAll('[data-n]').forEach(x => x.disabled = true);
-      try { await db.set(`${P}/${me()}`, b.dataset.n) } catch { return alert('ما انحفظ صوتك. تأكد من النت.') }
+      try { await db.set(`${P}/${me()}`, b.dataset.n) } catch { return alert('ما قدرنا نحفظ صوتك. تأكد من النت.') }
       FX.good();
     });
     if (mine && !shown) {
       shown = true;
       if (!doneToday('vote')) {
         const first = finish('vote', { pts: 1 });
-        endScreen('vote', 'انحسب صوتك', `تصويت اليوم 🗳️ منو أكثر واحد ${q}؟`, first, 1, $('#after'), null);
+        endScreen('vote', 'وصل صوتك', `تصويت اليوم 🗳️ منو أكثر واحد ${q}؟`, first, 1, $('#after'), null);
       } else $('#after').innerHTML = '<p class="muted">في سؤال جديد بكرة.</p>';
     }
   }

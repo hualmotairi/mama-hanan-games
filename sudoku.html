@@ -27,7 +27,7 @@ if (gamePage('sudoku')) {
     clearInterval(tick);
     const done = doneToday('sudoku');
     $('#app').innerHTML = `<h2>اختار الصعوبة</h2>
-      ${done ? `<p class="note">خلصت سودوكو اليوم (${L.LEVELS[done.lv].name}). أي حل ثاني للمتعة وما ينحسب في الدوري.</p>` : '<p>كل الأهل يحلون نفس اللغز اليوم. أسرع حل يتصدر.</p>'}
+      ${done ? `<p class="note">خلصت سودوكو اليوم (${L.LEVELS[done.lv].name}). أي حل ثاني للمتعة وما نحسبه في الدوري.</p>` : '<p>كل الأهل يحلون نفس اللغز اليوم. أسرع حل يتصدر.</p>'}
       <div class="opts">${Object.entries(L.LEVELS).map(([k, v]) => {
         const s = JSON.parse(LS(K(k)) || 'null');
         return `<button class="btn${k === 'mini' ? ' main' : ''}" data-lv="${k}">${v.name}: ${pl(v.pts, 'نقطة', 'نقاط')}${s ? s.done ? ' · خلصته' : ' · كمّل' : ''}</button>`;
@@ -79,9 +79,9 @@ if (gamePage('sudoku')) {
     const pts = L.LEVELS[lv].pts;
     const first = replay ? false : finish('sudoku', { lv, sec: S.sec, pts, hints: S.hints });
     $('#pad').hidden = true; $('#hint').hidden = true;
-    if (!replay) FX.celebrate('انحلّت! 🎉', `${L.LEVELS[lv].name} في ${mmss(S.sec)}`);
+    if (!replay) FX.celebrate('حليتها! 🎉', `${L.LEVELS[lv].name} في ${mmss(S.sec)}`);
     const text = `سودوكو ${L.LEVELS[lv].name} ⏱ ${mmss(S.sec)} ✅${S.hints ? ' (' + AR(S.hints) + ' تلميح)' : ''}\n${SITE}`;
-    $('#after').innerHTML = `<p class="msg">انحلّت في ${mmss(S.sec)}${first ? ` · ${pl(pts, 'نقطة', 'نقاط')}` : ''}</p>
+    $('#after').innerHTML = `<p class="msg">حليتها في ${mmss(S.sec)}${first ? ` · ${pl(pts, 'نقطة', 'نقاط')}` : ''}</p>
       <p class="row"><button class="btn main" id="sh">شارك النتيجة</button><a class="btn" href="./">الدوري</a></p><div id="fun"></div>`;
     $('#sh').onclick = () => shareText(text, $('#sh'));
     if (!replay) askFun($('#fun'), 'sudoku');

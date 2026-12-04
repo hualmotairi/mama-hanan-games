@@ -88,14 +88,20 @@ L.topicWeights = picks => {
   picks.forEach(e => { (e.shown || []).forEach(t => shown[t] = (shown[t] || 0) + 1); if (e.picked) got[e.picked] = (got[e.picked] || 0) + 1 });
   return Object.fromEntries(Object.keys(shown).map(t => [t, (got[t] || 0) / shown[t]]));
 };
-L.quizRound = (qs, topic, seed, seen = new Set()) => {
+// How many easy, medium and hard questions: players who got 80% or more right in their last 3 rounds get harder ones
+L.QUIZ_MIX = { easy: [[1, 2], [2, 3], [3, 1]], mid: [[1, 1], [2, 3], [3, 2]], hard: [[2, 2], [3, 4]] };
+L.quizLevel = hist => {
+  const last = hist.slice(-3), ok = last.reduce((s, h) => s + h.ok, 0), of = last.reduce((s, h) => s + h.of, 0);
+  return last.length < 2 ? 'easy' : ok / of >= .8 ? 'hard' : ok / of >= .6 ? 'mid' : 'easy';
+};
+L.quizRound = (qs, topic, seed, seen = new Set(), mix = L.QUIZ_MIX.easy) => {
   const r = L.rng(seed), pool = qs.map((q, id) => ({ id, q })).filter(x => x.q[0] === topic);
   const pick = (d, n, taken) => {
     const fresh = L.shuffle(pool.filter(x => x.q[1] === d && !taken.has(x.id)), r);
     return fresh.sort((a, b) => seen.has(a.id) - seen.has(b.id)).slice(0, n); // unseen questions first
   };
   const taken = new Set(), out = [];
-  for (const [d, n] of [[1, 2], [2, 3], [3, 1]]) pick(d, n, taken).forEach(x => { taken.add(x.id); out.push(x) });
+  for (const [d, n] of mix) pick(d, n, taken).forEach(x => { taken.add(x.id); out.push(x) });
   for (const x of L.shuffle(pool, r)) if (out.length < 6 && !taken.has(x.id)) { taken.add(x.id); out.push(x) } // top up when a level runs short
   return out.map(({ id, q }) => ({ id, d: q[1], text: q[2], right: q[3], options: L.shuffle(q.slice(3), r) }));
 };

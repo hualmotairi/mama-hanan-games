@@ -82,7 +82,7 @@ const notify = (to, title, body, url, tag) => fetch(PUSH_URL, { method: 'POST', 
 const clearNotes = tag => navigator.serviceWorker?.getRegistration().then(r => r?.getNotifications({ tag })).then(ns => (ns || []).forEach(n => n.close())).catch(() => {});
 // One service worker does both jobs: notifications, and keeping the pages so the app opens without a signal
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('firebase-messaging-sw.js').catch(() => {});
-const offlineNote = () => toast('ما في نت. تقدر تلعب، ونتايجك بتنرسل أول ما يرجع النت.');
+const offlineNote = () => toast('ما في نت. تقدر تلعب، وبنرسل نتايجك أول ما يرجع النت.');
 addEventListener('offline', offlineNote);
 const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent), installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 

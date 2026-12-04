@@ -80,7 +80,7 @@ function matchPage(R) {
       return d;
     }).catch(() => null);
     if (ok && passed) notify(other(), `${GAMES[g]} ${R.icon}`, ended ? `خلصت المواجهة ضد ${me()}. شوف النتيجة.` : `دورك ضد ${me()}`, link(), tag());
-    if (ok === null) $('#msg').textContent = 'ما انحفظت الحركة. تأكد من النت وجرّب مرة ثانية.';
+    if (ok === null) $('#msg').textContent = 'ما قدرنا نحفظ الحركة. تأكد من النت وجرّب مرة ثانية.';
   }
   addEventListener('visibilitychange', () => { if (!document.hidden) document.title = GAMES[g] + ' · ألعاب بيت أمي حنان' });
   (id ? watch() : vList()).catch(e => { $('#app').innerHTML = `<p class="err">${esc(e.message)}</p><button class="btn main" onclick="location.reload()">حاول مرة ثانية</button>` });

@@ -33,6 +33,8 @@ assert.deepStrictEqual([...L.conflicts(g)], [0, 1]);
 // quiz: 6 questions, one topic, right answer among options, no repeats
 for (const t of TOPICS) {
   const r = L.quizRound(QUESTIONS, t, 'x' + t);
+  const h = L.quizRound(QUESTIONS, t, 'x' + t, new Set(), L.QUIZ_MIX.hard);
+  assert(h.length === 6 && h.filter(q => q.d === 3).length >= 3 && !h.some(q => q.d === 1), 'hard round ' + t);
   assert.strictEqual(r.length, 6, t);
   assert.strictEqual(new Set(r.map(q => q.id)).size, 6);
   r.forEach(q => { assert(q.options.includes(q.right)); assert.strictEqual(QUESTIONS[q.id][0], t) });
@@ -133,3 +135,5 @@ console.log('all tests pass');
   assert(C.FLAGS.every(([c, n]) => /^[A-Z]{2}$/.test(c) && n)); assert.strictEqual(new Set(C.FLAGS.map(f => f[0])).size, C.FLAGS.length);
   assert(C.ESTIMATES.every(([q, a]) => q.endsWith('؟') && a > 0));
   console.log(`content: ${C.GROUPS.length} groups, ${C.EMOJI.length} emoji, ${C.FLAGS.length} flags, ${C.ESTIMATES.length} estimates, ${C.VOTES.length} votes, ${C.PROMPTS.length} prompts`); }
+assert(L.quizLevel([]) === 'easy' && L.quizLevel([{ ok: 6, of: 6 }]) === 'easy', 'one round is not enough');
+assert(L.quizLevel([{ ok: 5, of: 6 }, { ok: 5, of: 6 }]) === 'hard' && L.quizLevel([{ ok: 4, of: 6 }, { ok: 4, of: 6 }]) === 'mid', 'quiz levels');

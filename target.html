@@ -27,7 +27,7 @@ if (gamePage('target')) {
   if (!S.hist.length && !doneToday('target')) track('open', 'target');
   function draw(msg = '') {
     const b = best();
-    $('#app').innerHTML = `<p>استخدم الأرقام والعمليات عشان توصل للرقم المطلوب. اختار رقم، بعدين عملية، بعدين رقم ثاني. كل رقم ينستخدم مرة وحدة.</p>
+    $('#app').innerHTML = `<p>استخدم الأرقام والعمليات عشان توصل للرقم المطلوب. اختار رقم، بعدين عملية، بعدين رقم ثاني. تقدر تستخدم كل رقم مرة وحدة بس.</p>
       <p class="goal" aria-label="الرقم المطلوب ${P.goal}">${AR(P.goal)}</p>
       <div class="cards" id="cards" role="group" aria-label="الأرقام">${S.cards.map(c => `<button data-c="${c.id}" aria-pressed="${pick === c.id}" class="${c.v === P.goal ? 'hit' : ''}">${AR(c.v)}</button>`).join('')}</div>
       <div class="ops" id="ops" role="group" aria-label="العمليات">${['+', '-', '×', '÷'].map(o => `<button data-o="${o}" aria-pressed="${op === o}" ${S.done ? 'disabled' : ''}>${o === '-' ? '−' : o}</button>`).join('')}</div>
@@ -53,7 +53,7 @@ if (gamePage('target')) {
     $('#ops').onclick = e => { const b2 = e.target.closest('[data-o]'); if (!b2 || pick == null) return; op = op === b2.dataset.o ? null : b2.dataset.o; FX.tap(); draw() };
     $('#undo').onclick = () => { S.cards = S.hist.pop(); pick = op = null; save(); draw() };
     $('#reset').onclick = () => { S.cards = P.nums.map((v, i) => ({ v, id: i })); S.hist = []; pick = op = null; save(); draw() };
-    $('#stop').onclick = () => { if (confirm('أكيد خلصت؟ بتنحسب أقرب نتيجة وصلت لها.')) end() };
+    $('#stop').onclick = () => { if (confirm('أكيد خلصت؟ بنحسب أقرب نتيجة وصلت لها.')) end() };
   }
   function end(replay) {
     const b = best(), g = b == null ? P.goal : gap(b), pts = L.targetPts(g);

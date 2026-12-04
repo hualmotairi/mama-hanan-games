@@ -119,7 +119,7 @@ if (gamePage('duel')) {
       return d;
     }).catch(() => null);
     if (ok && passed) notify(other(), 'المربعات ▦', D.done ? `خلصت المواجهة ضد ${me()}. شوف النتيجة.` : `دورك ضد ${me()}`, link(), 'duel-' + id);
-    if (ok === null) $('#msg').textContent = 'ما انحفظت الحركة. تأكد من النت وجرّب مرة ثانية.';
+    if (ok === null) $('#msg').textContent = 'ما قدرنا نحفظ الحركة. تأكد من النت وجرّب مرة ثانية.';
   }
   document.title = 'المربعات · ألعاب بيت أمي حنان';
   addEventListener('visibilitychange', () => { if (!document.hidden) document.title = 'المربعات · ألعاب بيت أمي حنان' });

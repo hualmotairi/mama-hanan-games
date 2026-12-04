@@ -82,6 +82,7 @@ a.btn { text-decoration: none; color: inherit }
 /* picker and setup */
 .pick { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px }
 .setup input, .field { width: 100%; min-height: 48px; border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; background: var(--card) }
+.setup input + .btn { margin-top: 12px }
 .setup ol { padding-inline-start: 1.2em }
 .note { background: var(--camel-l); border-inline-start: 5px solid var(--camel); padding: 10px 14px; border-radius: 4px }
 .err { color: var(--sadu) }

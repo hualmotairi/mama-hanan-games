@@ -153,7 +153,7 @@ function vHome() {
   const pending = queue().length;
 
   $('#app').innerHTML = `
-    ${pending && cfg.code ? `<p class="note">في ${pl(pending, 'نتيجة', 'نتايج')} على هالتلفون ما وصلت للحين. بتنرسل أول ما يرجع النت.</p>` : ''}
+    ${pending && cfg.code ? `<p class="note">في ${pl(pending, 'نتيجة', 'نتايج')} على هالتلفون ما وصلت للحين. بنرسلها أول ما يرجع النت.</p>` : ''}
     <h2>ألعاب اليوم</h2>
     <ul class="games">
       ${row('word', 'ك', 'خمّن الكلمة في 6 محاولات. نفس الكلمة للكل، وأحياناً تكون كلمة كويتية.')}
@@ -186,14 +186,14 @@ function vHome() {
       ${row('whosaid', '🗨️', 'جاوب على سؤال اليوم، وخمّن منو كتب كل جواب.')}
       ${row('predict', '⚽', 'توقّع نتيجة المباريات قبل لا تبدأ.')}
     </ul>
-    <p class="muted">أول مرة تلعب كل لعبة في اليوم هي اللي تنحسب في الدوري. بعدها العب براحتك.</p>
+    <p class="muted">أول مرة تلعب كل لعبة في اليوم هي اللي نحسبها في الدوري. بعدها العب براحتك.</p>
 
     <h2>دوري الأسبوع</h2>
     ${lg.length ? `<table class="league"><thead><tr><th>#</th><th style="text-align:start">الاسم</th><th>ألعاب</th><th>المجموع</th></tr></thead><tbody>
       ${lg.map((r, i) => `<tr class="${r.name === my ? 'me' : ''}"><td>${AR(i + 1)}</td><td class="n">${who(r.name)}</td><td>${AR(r.games)}</td><td class="t">${AR(r.total)}</td></tr>`).join('')}
       </tbody></table>` : '<p>الدوري فاضي هالأسبوع. أول لعبة تفتتحه.</p>'}
     ${champ ? `<p class="muted">بطل الأسبوع اللي فات: ${who(champ.name)} بـ ${pl(champ.total, 'نقطة', 'نقاط')}.</p>` : ''}
-    <details class="how"><summary>كيف تنحسب النقاط؟</summary>
+    <details class="how"><summary>كيف نحسب النقاط؟</summary>
       <p>كلمة اليوم من 1 إلى 6 حسب المحاولات. السودوكو 2 للصغير، و3 و4 و6 حسب الصعوبة.</p>
       <p>نقطة لكل جواب صح في سؤال وجواب، وسباق السؤال، والإيموجي، والأعلام، وأقرب رقم (الجواب الصح إذا قرّبت 20٪، والسنوات بفرق 5 أو أقل)، ونقطة لكل كلمة في رتّب الحروف.</p>
       <p>أربع مجموعات: 4 ناقص الغلطات. اوصل للرقم: 3 بالضبط، 2 إذا الفرق 5 أو أقل، 1 إذا 10 أو أقل. دوّر الكلمات 3، الذاكرة من 1 إلى 3، دمج الأرقام من 1 إلى 4.</p>
@@ -205,7 +205,7 @@ function vHome() {
 
     <h2>شنو يعجبنا</h2>
     <ul class="facts">${insights(plays)}</ul>
-    <p class="muted">من تقييم «عجبتك؟» بعد كل لعبة، ومن المواضيع اللي تنختار أو تنترك في سؤال وجواب.</p>
+    <p class="muted">من تقييم «عجبتك؟» بعد كل لعبة، ومن المواضيع اللي تختارونها أو تتركونها في سؤال وجواب.</p>
 
     <h2>تنبيه «دورك»</h2>
     <div id="push">${pushBox()}</div>
@@ -225,7 +225,7 @@ async function turnOnPush() {
   $('#pon').disabled = true;
   const ok = await (await dbReady).pushOn(me()).catch(() => false);
   if (ok) LSset('mh_push:' + me(), 1);
-  $('#push').innerHTML = ok ? pushBox() : '<p class="err">ما انفتحت التنبيهات. افتح إعدادات التلفون وخل الإشعارات مسموحة لهالموقع، وجرّب مرة ثانية.</p>';
+  $('#push').innerHTML = ok ? pushBox() : '<p class="err">ما اشتغلت التنبيهات. افتح إعدادات التلفون وخل الإشعارات مسموحة لهالموقع، وجرّب مرة ثانية.</p>';
 }
 // iPhones only allow notifications for sites added to the Home Screen
 function pushBox() {
@@ -239,7 +239,7 @@ function pushBox() {
 const TOUR_V = '2026-12-04b';
 const TOUR = [
   ['👋', 'هلا فيك', 'ألعاب قصيرة كل يوم للعائلة. كل لعبة تعطيك نقاط في دوري الأسبوع، والدوري يبدأ من جديد كل أحد.'],
-  ['ك', 'ألعاب اليوم', 'كلمة اليوم والسودوكو وسؤال وجواب. اللغز نفسه للكل، وأول مرة تلعب كل لعبة في اليوم هي اللي تنحسب. بعدها العب براحتك.'],
+  ['ك', 'ألعاب اليوم', 'كلمة اليوم والسودوكو وسؤال وجواب. اللغز نفسه للكل، وأول مرة تلعب كل لعبة في اليوم هي اللي نحسبها. بعدها العب براحتك.'],
   ['🆕', 'جديد: 12 لعبة', 'أربع مجموعات، سباق السؤال، الإيموجي، الأعلام، اوصل للرقم وأقرب رقم. ومواجهات جديدة: أربعة ورا بعض، حرب السفن، وحجر ورقة مقص.'],
   ['👨‍👩‍👧', 'العائلة كلها', 'تصويت اليوم «منو أكثر واحد…؟»، ومنو قالها (كل واحد يكتب جواب والباقين يخمّنون)، وتوقّع نتيجة المباريات.'],
   ['🔊', 'أصوات واحتفالات', 'صار فيه أصوات وحركة واحتفال لما تفوز. تقدر تطفي الصوت من زر 🔊 فوق في كل لعبة.'],
@@ -344,7 +344,7 @@ function insights(plays) {
   const shown = {}, picked = {};
   events.filter(e => e.t === 'pick').forEach(e => { e.shown.forEach(t => shown[t] = (shown[t] || 0) + 1); if (e.picked) picked[e.picked] = (picked[e.picked] || 0) + 1 });
   Object.keys(shown).sort((a, b) => (picked[b] || 0) / shown[b] - (picked[a] || 0) / shown[a])
-    .forEach(t => out.push(`<li><span>${esc(t)}</span><span>انختار ${AR(picked[t] || 0)} من ${pl(shown[t], 'مرة', 'مرات')}</span></li>`));
+    .forEach(t => out.push(`<li><span>${esc(t)}</span><span>اخترتوه ${pl(picked[t] || 0, 'مرة', 'مرات')} من ${AR(shown[t])}</span></li>`));
   const tried = [...new Set(events.filter(e => e.t === 'reject').map(e => e.w))].slice(-12);
   if (tried.length) out.push(`<li><span>كلمات رفضتها لعبة الكلمة</span><span>${esc(tried.join('، '))}</span></li>`);
   return out.join('');

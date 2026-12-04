@@ -65,7 +65,7 @@ if (gamePage('merge')) {
     endScreen('merge', `أكبر رقم ${AR(top())} · ${AR(S.score)} نقطة`, `دمج الأرقام 🔢 أكبر رقم ${AR(top())} · ${AR(S.score)} نقطة`, first, pts);
   }
   $('#arr').onclick = e => { const b = e.target.closest('[data-d]'); if (b) go(+b.dataset.d) };
-  $('#stop').onclick = () => { if (confirm('أكيد خلصت؟ بتنحسب نتيجتك الحين.')) end() };
+  $('#stop').onclick = () => { if (confirm('أكيد خلصت؟ بنحسب نتيجتك الحين.')) end() };
   const KEYS = { ArrowLeft: 0, ArrowRight: 1, ArrowUp: 2, ArrowDown: 3 };
   addEventListener('keydown', e => { if (e.key in KEYS) { e.preventDefault(); go(KEYS[e.key]) } });
   let t0 = null;

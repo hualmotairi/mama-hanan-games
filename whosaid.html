@@ -33,13 +33,13 @@ if (gamePage('whosaid')) {
     if (!all[me()]) {
       if ($('#f')) return; // someone else answered: keep what you are typing
       $('#app').innerHTML = `<p>كل واحد يجاوب على سؤال اليوم، وبعدين تخمّنون منو كتب كل جواب. الكتابة بنقطة، وكل تخمين صح بنقطة (لين 3).</p>
-        <form id="f" class="setup"><label for="t" class="q">${esc(q)}</label><textarea id="t" maxlength="100" rows="3" required></textarea><button class="btn main wide">أرسل جوابي</button></form>`;
+        <form id="f" class="setup"><label for="t" class="q">${esc(q)}</label><input id="t" maxlength="100" required autocomplete="off" enterkeyhint="send"><button class="btn main wide">أرسل جوابي</button></form>`;
       $('#t').focus();
       $('#f').onsubmit = async e => {
         e.preventDefault();
         const t = $('#t').value.trim(); if (!t) return;
         $('#f button').disabled = true;
-        try { await db.set(`${P}/${me()}`, t.slice(0, 100)) } catch { $('#f button').disabled = false; return alert('ما انحفظ جوابك. تأكد من النت.') }
+        try { await db.set(`${P}/${me()}`, t.slice(0, 100)) } catch { $('#f button').disabled = false; return alert('ما قدرنا نحفظ جوابك. تأكد من النت.') }
         FX.good();
       };
       return;

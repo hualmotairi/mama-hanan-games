@@ -38,7 +38,7 @@ if (gamePage('predict')) {
       <ul class="facts">${Object.entries(picks).sort((a, b) => L.predictPts(b[1], m.final) - L.predictPts(a[1], m.final)).map(([n, p]) => `<li><span>${who(n)}</span><span>${AR(p[0])} - ${AR(p[1])} · ${pl(L.predictPts(p, m.final), 'نقطة', 'نقاط')}</span></li>`).join('') || '<li><span>ما أحد توقّع</span></li>'}</ul>
       ${fixable ? `<form class="score-f" data-final="${esc(m.id)}"><span>غلطت؟</span>${nums(m.ta, 'x', m.final[0], 'f')}<b>-</b>${nums(m.tb, 'y', m.final[1], 'f')}<button class="btn">عدّل النتيجة</button></form>` : ''}`;
     else if (started) body = `<ul class="facts">${Object.entries(picks).map(([n, p]) => `<li><span>${who(n)}</span><span>${AR(p[0])} - ${AR(p[1])}</span></li>`).join('') || '<li><span>ما أحد توقّع</span></li>'}</ul>
-      ${over ? `<form class="score-f" data-final="${esc(m.id)}"><span>النتيجة النهائية:</span>${nums(m.ta, 'x', null, 'f')}<b>-</b>${nums(m.tb, 'y', null, 'f')}<button class="btn">ثبّتها</button></form>` : '<p class="muted">النتيجة النهائية تنكتب بعد ما تخلص المباراة (ساعة و45 دقيقة من البداية).</p>'}`;
+      ${over ? `<form class="score-f" data-final="${esc(m.id)}"><span>النتيجة النهائية:</span>${nums(m.ta, 'x', null, 'f')}<b>-</b>${nums(m.tb, 'y', null, 'f')}<button class="btn">ثبّتها</button></form>` : '<p class="muted">تقدر تكتب النتيجة النهائية بعد ما تخلص المباراة (ساعة و45 دقيقة من البداية).</p>'}`;
     else body = `<form class="score-f" data-pick="${esc(m.id)}"><span>${esc(m.ta)}</span>${nums(m.ta, 'x', mine?.[0], 'p')}<b>-</b>${nums(m.tb, 'y', mine?.[1], 'p')}<span>${esc(m.tb)}</span><button class="btn main">${mine ? 'عدّل' : 'توقّع'}</button></form>
       <p class="muted">توقّع ${ppl(Object.keys(picks).length)}. التوقعات تبين لما تبدأ المباراة.</p>`;
     return `<section class="match"><h2>${esc(m.ta)} ضد ${esc(m.tb)}</h2><p class="muted">${when(m.kick)}${m.final ? ' · خلصت' : started ? ' · بدأت' : ''}</p>${body}</section>`;
@@ -64,7 +64,7 @@ if (gamePage('predict')) {
     $('#add').onsubmit = async e => {
       e.preventDefault();
       const id = Date.now().toString(36), kick = new Date($('#kk').value).toISOString();
-      try { await db.set('predict/' + id, { id, ta: $('#ta').value.trim(), tb: $('#tb').value.trim(), kick, by: me() }) } catch { return alert('ما انحفظت. تأكد من النت.') }
+      try { await db.set('predict/' + id, { id, ta: $('#ta').value.trim(), tb: $('#tb').value.trim(), kick, by: me() }) } catch { return alert('ما قدرنا نحفظها. تأكد من النت.') }
       FX.good();
     };
     document.querySelectorAll('[data-pick]').forEach(f => f.onsubmit = async e => {
@@ -72,7 +72,7 @@ if (gamePage('predict')) {
       const m = M[f.dataset.pick], p = pair(f, 'x', 'y');
       if (!okScore(p)) return;
       if (Date.parse(m.kick) <= Date.now()) { alert('المباراة بدأت، خلص وقت التوقع.'); return draw() }
-      try { await db.set(`predict/${m.id}/picks/${me()}`, p) } catch { return alert('ما انحفظ. تأكد من النت.') }
+      try { await db.set(`predict/${m.id}/picks/${me()}`, p) } catch { return alert('ما قدرنا نحفظ توقعك. تأكد من النت.') }
       FX.good();
     });
     document.querySelectorAll('[data-final]').forEach(f => f.onsubmit = async e => {
@@ -80,7 +80,7 @@ if (gamePage('predict')) {
       const m = M[f.dataset.final], p = pair(f, 'x', 'y');
       if (!okScore(p) || !confirm(`النتيجة النهائية ${m.ta} ${p[0]} - ${p[1]} ${m.tb}؟ تقدر تعدلها اليوم بس.`)) return;
       const at = new Date().toISOString();
-      try { await db.tx('predict/' + m.id, cur => cur && (!cur.final || (cur.finalBy === me() && cur.endDay === L.today())) ? { ...cur, final: p, finalBy: me(), endDay: L.today(), endAt: at } : undefined) } catch { return alert('ما انحفظت. تأكد من النت.') }
+      try { await db.tx('predict/' + m.id, cur => cur && (!cur.final || (cur.finalBy === me() && cur.endDay === L.today())) ? { ...cur, final: p, finalBy: me(), endDay: L.today(), endAt: at } : undefined) } catch { return alert('ما قدرنا نحفظها. تأكد من النت.') }
       if ((m.picks || {})[me()]) { const pts = L.predictPts(m.picks[me()], p); pts ? FX.celebrate(pts === 3 ? 'بالضبط! 🎯' : 'توقعك صح! ⚽', pl(pts, 'نقطة', 'نقاط')) : FX.lose() }
     });
   }
