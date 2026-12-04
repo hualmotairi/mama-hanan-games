@@ -22,12 +22,13 @@ if (gamePage('vote')) {
   const day = L.today(), q = L.daily(VOTES, 'vote', day)[0], P = `daily/${day}/vote`;
   let shown = false;
   (async () => {
-    const db = await dbReady;
-    setFam((await db.get('family')) || FAM);
+    const [fam, now] = await Promise.all([read('family'), read(P)]); // the quick way first, then live
+    setFam(fam || FAM);
     if (!doneToday('vote')) track('open', 'vote');
-    db.watch(P, v => draw(v || {}, db));
+    draw(now || {});
+    (await dbReady).watch(P, v => draw(v || {}));
   })().catch(e => { $('#app').innerHTML = `<p class="err">${esc(e.message)}</p>` });
-  function draw(v, db) {
+  function draw(v) {
     const mine = v[me()], names = FAM.map(p => p.n), n = Object.keys(v).length, count = k => Object.values(v).filter(x => x === k).length;
     if (!$('#v')) $('#app').innerHTML = `<p class="q">منو أكثر واحد ${esc(q)}؟</p><div id="v"></div><div id="after"></div>`; // live updates redraw only the votes
     $('#v').innerHTML = (mine
@@ -37,7 +38,7 @@ if (gamePage('vote')) {
          <div class="pick">${names.map(k => `<button class="btn" data-n="${esc(k)}">${who(k)}</button>`).join('')}</div>`);
     document.querySelectorAll('[data-n]').forEach(b => b.onclick = async () => {
       document.querySelectorAll('[data-n]').forEach(x => x.disabled = true);
-      try { await db.set(`${P}/${me()}`, b.dataset.n) } catch { return alert('ما قدرنا نحفظ صوتك. تأكد من النت.') }
+      try { await (await dbReady).set(`${P}/${me()}`, b.dataset.n) } catch { return alert('ما قدرنا نحفظ صوتك. تأكد من النت.') }
       FX.good();
     });
     if (mine && !shown) {

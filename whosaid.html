@@ -21,12 +21,13 @@
 if (gamePage('whosaid')) {
   const day = L.today(), q = L.daily(PROMPTS, 'said', day)[0], P = `daily/${day}/said`, K = `mh_said:${me()}:${day}`;
   const G = JSON.parse(LS(K) || '{}'); // my guesses: writer → the name I picked
-  let all = {}, db, reveal = null;
+  let all = {}, reveal = null;
   (async () => {
-    db = await dbReady;
-    setFam((await db.get('family')) || FAM);
+    const [fam, now] = await Promise.all([read('family'), read(P)]); // the quick way first, then live
+    setFam(fam || FAM);
     if (!doneToday('whosaid')) track('open', 'whosaid');
-    db.watch(P, v => { all = v || {}; if (!reveal) draw() });
+    all = now || {}; draw();
+    (await dbReady).watch(P, v => { all = v || {}; if (!reveal) draw() });
   })().catch(e => { $('#app').innerHTML = `<p class="err">${esc(e.message)}</p>` });
   function draw() {
     if (!all[me()]) {
@@ -38,7 +39,7 @@ if (gamePage('whosaid')) {
         e.preventDefault();
         const t = $('#t').value.trim(); if (!t) return;
         $('#f button').disabled = true;
-        try { await db.set(`${P}/${me()}`, t.slice(0, 100)) } catch { $('#f button').disabled = false; return alert('ما قدرنا نحفظ جوابك. تأكد من النت.') }
+        try { await (await dbReady).set(`${P}/${me()}`, t.slice(0, 100)) } catch { $('#f button').disabled = false; return alert('ما قدرنا نحفظ جوابك. تأكد من النت.') }
         FX.good();
       };
       return;

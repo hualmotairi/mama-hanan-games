@@ -43,3 +43,4 @@ iPhone WebKit through Playwright on two phones, site files served at the real Pa
 - Sent on: a new duel challenge, a move that passes the turn, and a finished duel.
 - Pushes are data only; `firebase-messaging-sw.js` shows them and first closes the older note with the same tag (iPhones ignore tags). Phones with notifications on get no in-app turn pop-up.
 - Speed: `db.js` clears Firebase's `previous_websocket_failure` mark on load, or every page after a quick page change falls back to slow long polling.
+- Speed: pages read data with core.js `read()`, a plain request using the sign-in key saved in `mh_tok` (one round trip, about 0.24 s, against about 1.65 s for Firebase to reconnect on every page). Live updates and saving stay on Firebase. Tried and dropped: renewing the key before it expires (no faster) and one request at a time (slower).

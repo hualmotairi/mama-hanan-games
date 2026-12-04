@@ -58,7 +58,7 @@ if (gamePage('duel')) {
     clearNotes('duel-' + id);
     const KD = 'mh_duel:' + id, last = JSON.parse(LS(KD) || 'null');
     if (last) { D = last; draw() } // the phone's last copy first, so the board shows at once
-    (await dbReady).watchDuel(id, d => {
+    const got = d => {
       LSset(KD, d && !d.done ? JSON.stringify(d) : null);
       if (!d) { $('#app').innerHTML = '<p>ما لقينا هذي المواجهة.</p><a class="btn" href="duel.html">المواجهات</a>'; return }
       const flipped = D && D.turn !== me() && d.turn === me() && !d.done, ended = D && !D.done && d.done;
@@ -67,7 +67,10 @@ if (gamePage('duel')) {
       if (ended) d.winner === me() ? FX.celebrate('فزت! 🏆', `${AR(count(me()))} - ${AR(count(other()))}`) : d.winner ? FX.lose() : FX.celebrate('تعادل!');
       else if (gotBox) FX.good(); else if (moved) FX.tap();
       if (flipped) { FX.pop(); if (document.hidden) document.title = 'دورك! · المربعات' }
-    });
+    };
+    const now = await read('duels/' + id); // the quick way first (the move that brought you here), then live
+    got(now && { ...now, lines: now.lines || {}, boxes: now.boxes || {} }); // Firebase drops empty objects
+    (await dbReady).watchDuel(id, got);
   }
   function draw() {
     const mine = D.turn === me() && !D.done, sp = 60, o = 30, n = L.dbSize(D);

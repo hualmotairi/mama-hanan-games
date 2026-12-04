@@ -18,15 +18,15 @@
 <script type="module" src="db.js"></script>
 <script>
 if (gamePage('predict')) {
-  let M = {}, db;
+  let M = {};
   const when = s => new Date(s).toLocaleString('ar-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
   const pair = (form, a, b) => [+form.elements[a].value, +form.elements[b].value];
   const okScore = ([x, y]) => [x, y].every(n => Number.isInteger(n) && n >= 0 && n <= 30);
   (async () => {
-    db = await dbReady;
-    setFam((await db.get('family')) || FAM);
+    const [fam, now] = await Promise.all([read('family'), read('predict')]); // the quick way first, then live
+    setFam(fam || FAM); M = now || {}; draw();
     if (!LS('mh_popen:' + L.today())) { track('open', 'predict'); LSset('mh_popen:' + L.today(), 1); flush().catch(() => {}) }
-    db.watch('predict', v => { M = v || {}; draw() });
+    (await dbReady).watch('predict', v => { M = v || {}; draw() });
   })().catch(e => { $('#app').innerHTML = `<p class="err">${esc(e.message)}</p>` });
   function card(m) {
     const started = Date.parse(m.kick) <= Date.now(), picks = m.picks || {}, mine = picks[me()];
@@ -63,7 +63,7 @@ if (gamePage('predict')) {
     $('#add').onsubmit = async e => {
       e.preventDefault();
       const id = Date.now().toString(36), kick = new Date($('#kk').value).toISOString();
-      try { await db.set('predict/' + id, { id, ta: $('#ta').value.trim(), tb: $('#tb').value.trim(), kick, by: me() }) } catch { return alert('ما قدرنا نحفظها. تأكد من النت.') }
+      try { await (await dbReady).set('predict/' + id, { id, ta: $('#ta').value.trim(), tb: $('#tb').value.trim(), kick, by: me() }) } catch { return alert('ما قدرنا نحفظها. تأكد من النت.') }
       FX.good();
     };
     document.querySelectorAll('[data-pick]').forEach(f => f.onsubmit = async e => {
@@ -71,7 +71,7 @@ if (gamePage('predict')) {
       const m = M[f.dataset.pick], p = pair(f, 'x', 'y');
       if (!okScore(p)) return;
       if (Date.parse(m.kick) <= Date.now()) { alert('المباراة بدأت، خلص وقت التوقع.'); return draw() }
-      try { await db.set(`predict/${m.id}/picks/${me()}`, p) } catch { return alert('ما قدرنا نحفظ توقعك. تأكد من النت.') }
+      try { await (await dbReady).set(`predict/${m.id}/picks/${me()}`, p) } catch { return alert('ما قدرنا نحفظ توقعك. تأكد من النت.') }
       FX.good();
     });
     document.querySelectorAll('[data-final]').forEach(f => f.onsubmit = async e => {
@@ -79,7 +79,7 @@ if (gamePage('predict')) {
       const m = M[f.dataset.final], p = pair(f, 'x', 'y');
       if (!okScore(p) || !confirm(`النتيجة النهائية ${m.ta} ${p[0]} - ${p[1]} ${m.tb}؟ تقدر تعدلها اليوم بس.`)) return;
       const at = new Date().toISOString();
-      try { await db.tx('predict/' + m.id, cur => cur && (!cur.final || (cur.finalBy === me() && cur.endDay === L.today())) ? { ...cur, final: p, finalBy: me(), endDay: L.today(), endAt: at } : undefined) } catch { return alert('ما قدرنا نحفظها. تأكد من النت.') }
+      try { await (await dbReady).tx('predict/' + m.id, cur => cur && (!cur.final || (cur.finalBy === me() && cur.endDay === L.today())) ? { ...cur, final: p, finalBy: me(), endDay: L.today(), endAt: at } : undefined) } catch { return alert('ما قدرنا نحفظها. تأكد من النت.') }
       if ((m.picks || {})[me()]) { const pts = L.predictPts(m.picks[me()], p); pts ? FX.celebrate(pts === 3 ? 'بالضبط! 🎯' : 'توقعك صح! ⚽', pl(pts, 'نقطة', 'نقاط')) : FX.lose() }
     });
   }

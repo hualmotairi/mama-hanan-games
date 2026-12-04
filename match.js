@@ -43,7 +43,7 @@ function matchPage(R) {
     clearNotes(tag());
     const KD = 'mh_duel:' + id, last = JSON.parse(LS(KD) || 'null');
     if (last) { D = last; draw() } // the phone's last copy first, so the board shows at once
-    (await dbReady).watchDuel(id, d => {
+    const got = d => {
       LSset(KD, d && !d.done ? JSON.stringify(d) : null);
       if (!d) { $('#app').innerHTML = `<p>ما لقينا هذي المواجهة.</p><a class="btn" href="${g}.html">المواجهات</a>`; return }
       const old = D; D = d; draw();
@@ -51,7 +51,9 @@ function matchPage(R) {
       if (!old.done && d.done) d.winner === me() ? FX.celebrate('فزت! 🏆', scoreLine()) : d.winner ? FX.lose() : FX.celebrate('تعادل!', scoreLine());
       else R.react?.(old, d);
       if (!myTurn(old) && myTurn(d)) { FX.pop(); if (document.hidden) document.title = `دورك! · ${GAMES[g]}` }
-    });
+    };
+    got(await read('duels/' + id)); // the quick way first (the move that brought you here), then live
+    (await dbReady).watchDuel(id, got);
   }
   const scoreLine = () => { const s = R.score(D); return s ? `${AR(s[0])} - ${AR(s[1])}` : '' };
   function draw() {

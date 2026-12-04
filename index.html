@@ -27,7 +27,9 @@ async function load() {
   const HK = 'mh_home:' + cfg.code, cached = JSON.parse(LS(HK) || 'null');
   if (cached && FAM.some(p => p.n === me())) show(cached);
   flush().catch(() => {});
-  const data = await (await dbReady).home();
+  // the family, recent weeks of results and recent matches, not the whole history
+  const [family, predict, duels, log] = await Promise.all([read('family'), read('predict'), read('duels', since(70)), read('log', L.weekOf(L.today(new Date(Date.now() - 63 * 864e5))))]);
+  const data = { family, predict, duels, log };
   LSset(HK, JSON.stringify(data));
   setFam(data.family || []);
   if (!FAM.some(p => p.n === me())) return vPick();
@@ -160,7 +162,7 @@ function vHome() {
       ${row('sudoku', '9', 'سهل أو متوسط أو صعب. أسرع حل يتصدر.')}
       ${row('quiz', '؟', 'اختار موضوع وجاوب 6 أسئلة.')}
       ${row('race', '⏱', 'نفس 5 أسئلة للعائلة، 15 ثانية لكل سؤال.')}
-      ${row('groups', '🧩', '16 كلمة، لقّ المجموعات الأربع.')}
+      ${row('groups', '🧩', '16 كلمة، حصّل المجموعات الأربع.')}
     </ul>
     <h2>ألغاز سريعة</h2>
     <ul class="games more">
@@ -168,16 +170,16 @@ function vHome() {
       ${row('flags', '🏳️', '6 أعلام، علم أي دولة؟')}
       ${row('target', '🎯', 'اجمع واطرح واضرب لين توصل للرقم.')}
       ${row('estimate', '📏', '5 أسئلة جوابها رقم. قرّب قد ما تقدر.')}
-      ${row('search', '🔎', 'لقّ 6 كلمات مخبّاة. موضوع جديد كل يوم.')}
+      ${row('search', '🔎', 'دوّر على 6 كلمات مخبّاة. موضوع جديد كل يوم.')}
       ${row('scramble', 'ب', 'رتّب حروف 5 كلمات.')}
-      ${row('memory', '🃏', 'لقّ الكروت المتشابهة بأقل حركات.')}
+      ${row('memory', '🃏', 'حصّل الكروت المتشابهة بأقل حركات.')}
       ${row('merge', '2', 'اسحب وادمج الأرقام لين توصل لأكبر رقم.')}
     </ul>
     <h2>تحدّى أحد</h2>
     <ul class="games more">
       ${row('duel', '▦', 'سكّر المربعات قبل خصمك. 3×3 أو 4×4 أو 5×5.')}
       ${row('c4', '🔴', 'أول واحد يصف 4 قطع ورا بعض.')}
-      ${row('ships', '🚢', 'لقّ سفن خصمك وغرّقها.')}
+      ${row('ships', '🚢', 'دوّر على سفن خصمك وغرّقها.')}
       ${row('rps', '✊', 'حجر ورقة مقص، أول واحد يفوز بـ 3 جولات.')}
     </ul>
     <h2>العائلة كلها</h2>

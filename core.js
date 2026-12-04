@@ -11,6 +11,22 @@ const cfg = { code: cleanCode(LS('mh_code')) || null };
 // db.js (a module, loaded after this file) resolves this once the phone is signed in
 let resolveDB, rejectDB;
 const dbReady = new Promise((ok, fail) => { resolveDB = ok; rejectDB = fail });
+// Firebase's own connection takes about 1.3 s to open on every page: a sign-in check, then a new secure connection, then the request.
+// A plain request with the sign-in key the last page saved (db.js) reuses the browser's open connection: one round trip.
+// shortcut: reads only; live updates and saving still go through Firebase. The key lasts an hour, so the first page after a long break takes the slow way
+// (renewing the key first measured no faster). Requests run side by side: one at a time measured slower (0.43 s against 0.24 s).
+const RTDB = 'https://mama-hanan-games-default-rtdb.europe-west1.firebasedatabase.app/f/';
+async function read(path, from) { // from: only keys from this one on (ids and weeks sort by time)
+  const t = JSON.parse(LS('mh_tok') || 'null');
+  if (cfg.code && t && t.exp > Date.now() + 6e4) try {
+    const q = from ? '&orderBy=%22$key%22&startAt=' + encodeURIComponent(JSON.stringify(from)) : '';
+    const res = await fetch(`${RTDB}${encodeURIComponent(cfg.code)}/${path}.json?auth=${t.v}${q}`);
+    if (res.ok) return await res.json();
+  } catch {}
+  return (await dbReady).read(path, from);
+}
+// Match ids are Date.now() in base 36, so a key range is a time range
+const since = days => (Date.now() - days * 864e5).toString(36);
 const me = () => LS('mh_player');
 // A result belongs to the day its puzzle was dealt, even if the game ends after midnight
 const PAGE_DAY = L.today();
@@ -127,8 +143,8 @@ async function fastDraw(key, load, draw) {
   LSset(key, JSON.stringify(v)); draw(v);
 }
 const myGoing = async () => {
-  const db = await dbReady, [family, recent] = await Promise.all([db.get('family'), db.recentDuels()]);
-  return { family, going: recent.filter(d => !d.done && (d.a === me() || d.b === me())) };
+  const [family, recent] = await Promise.all([read('family'), read('duels', since(60))]);
+  return { family, going: Object.values(recent || {}).filter(d => !d.done && (d.a === me() || d.b === me())) };
 };
 let turnsSeen = null, watching = false;
 async function watchTurns(page) {
@@ -205,7 +221,7 @@ function choiceRound(g, items, { intro = '', timer = 0, share, onEnd } = {}) {
 }
 // A row of today's results for one game from the whole family, best first
 async function todayBoard(g, better, line) {
-  const day = L.today(), log = await (await dbReady).get('log/' + L.weekOf(day)) || {};
+  const day = L.today(), log = await read('log/' + L.weekOf(day)) || {};
   const have = new Set(Object.keys(log)), rows = L.counted(Object.values(log).concat(queue().filter(e => !have.has(e.id)))).filter(e => e.g === g && e.day === day).sort(better);
   return rows.length ? `<h2>ترتيب اليوم</h2><ol class="facts board">${rows.map(e => `<li><span>${who(e.by)}</span><span>${line(e)}</span></li>`).join('')}</ol>` : '';
 }
