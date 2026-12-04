@@ -16,7 +16,11 @@ L.shuffle = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { 
 
 /* ---------- word of the day ---------- */
 L.norm = s => s.replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي');
-L.wordOfDay = (words, day) => { const w = L.shuffle(words, L.rng('words')); return w[L.dayNum(day) % w.length] };
+// Kuwaiti words two days out of three, everyday words on the third; each list goes round in a fixed shuffled order
+L.wordOfDay = (kw, easy, day) => {
+  const n = L.dayNum(day), third = n % 3 === 0, list = L.shuffle(third ? easy : kw, L.rng('words'));
+  return list[(third ? n / 3 : n - Math.floor(n / 3) - 1) % list.length];
+};
 // 2 = right place, 1 = in the word elsewhere, 0 = not in the word; repeated letters count only as often as they appear
 L.score = (guess, ans) => {
   const g = [...guess], a = [...ans], res = Array(g.length).fill(0), left = {};

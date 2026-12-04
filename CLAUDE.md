@@ -12,9 +12,10 @@ Family game site (Arabic, RTL, phone first) for 7 players aged 17 to 54. Test ve
 
 ## Files
 - `logic.js` pure rules and stats (tested by `node tests/logic.test.js`); `core.js` offline queue, profiles, share and fun rating; `db.js` Firebase (module, resolves `dbReady`); one page per game.
-- `content.js` groups, emoji, flags, estimates, vote and who-said-it prompts (tested for repeats); `allowed.js` 11k real 5-letter words accepted as guesses (FrequencyWords, CC BY-SA 4.0).
+- `content.js` groups, emoji, flags, estimates, vote and who-said-it prompts (tested for repeats); `allowed.js` the 3000 most common 5-letter words plus the answers, accepted as guesses (FrequencyWords, CC BY-SA 4.0); owner wants only clear, modern words.
 - `fx.js` Web Audio sounds and the win celebration (canvas-confetti from jsDelivr); `match.js` shared two-phone game page (c4, ships, rps; dots and boxes keeps `duel.html`). Two-phone games all live under `duels/<id>` with `type`.
 - Family games write under `daily/<day>/vote|said/<name>` and `predict/<id>`.
+- `words.js` answers: `WORDS_KW` Kuwaiti and Gulf words (shown two days out of three, owner's preference) and `WORDS_EASY` modern everyday words. `WORDS_OLD` only keeps 2026-12-04 stable; delete after that day.
 - `words.js` 5-letter answers (keyboard letters only, no hamza forms); `questions.js` quiz, 8 topics, 3 levels.
 - `themes.js` themes (everyday, seasonal by Hijri date, custom from two colours with contrast checks); `vendor/dicebear.js` bundled DiceBear 9.4.3, loaded only in the profile editor.
 - `fonts.html` font picker test page for the owner.

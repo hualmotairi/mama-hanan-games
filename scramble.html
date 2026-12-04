@@ -20,7 +20,7 @@
 <script type="module" src="db.js"></script>
 <script>
 if (gamePage('scramble')) {
-  const day = L.today(), P = L.scramble(WORDS, 'scr' + day), K = `mh_scr:${me()}:${day}`;
+  const day = L.today(), P = L.scramble(day < '2026-12-05' ? WORDS_OLD : WORDS, 'scr' + day), K = `mh_scr:${me()}:${day}`;
   const S = JSON.parse(LS(K) || 'null') || { i: 0, solved: 0, marks: [], sec: 0 };
   let pick = [], tick;
   if (!S.sec && !doneToday('scramble')) track('open', 'scramble');

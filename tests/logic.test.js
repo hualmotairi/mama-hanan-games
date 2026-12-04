@@ -1,6 +1,6 @@
 // Run: node tests/logic.test.js
 const assert = require('assert');
-const L = require('../logic.js'), WORDS = require('../words.js'), { QUESTIONS, TOPICS } = require('../questions.js');
+const L = require('../logic.js'), { WORDS, WORDS_KW, WORDS_EASY } = require('../words.js'), { QUESTIONS, TOPICS } = require('../questions.js');
 
 // word scoring with repeated letters
 assert.deepStrictEqual(L.score('ككككك', 'مكتبة'), [0, 2, 0, 0, 0]);
@@ -8,7 +8,9 @@ assert.deepStrictEqual(L.score('بتكمة', 'مكتبة'), [1, 1, 1, 1, 2]);
 assert.deepStrictEqual(L.score('مكتبة', 'مكتبة'), [2, 2, 2, 2, 2]);
 assert.strictEqual(L.norm('أإآى'), 'ااAي'.replace('A', 'ا'));
 assert(WORDS.every(w => w.length === 5 && /^[ضصثقفغعهخحجشسيبلاتنمكطذرةوزظد]+$/.test(w)), 'every answer is 5 keyboard letters');
-assert.strictEqual(L.wordOfDay(WORDS, '2026-12-03'), L.wordOfDay(WORDS, '2026-12-03'));
+{ const days = [...Array(3 * WORDS_KW.length)].map((_, k) => new Date(Date.UTC(2027, 0, 1 + k)).toISOString().slice(0, 10)), got = days.map(d => L.wordOfDay(WORDS_KW, WORDS_EASY, d));
+  assert.strictEqual(got.filter(w => WORDS_KW.includes(w)).length, 2 * WORDS_KW.length, 'Kuwaiti words two days out of three');
+  assert.strictEqual(new Set(got.filter(w => WORDS_KW.includes(w))).size, WORDS_KW.length, 'every Kuwaiti word once per lap'); }
 
 // dates: week starts Sunday
 assert.strictEqual(L.weekOf('2026-12-03'), '2026-11-29');
