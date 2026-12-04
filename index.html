@@ -104,19 +104,19 @@ function vHome() {
     ${pending && cfg.token ? `<p class="note">في ${AR(pending)} نتيجة على هذا الجهاز ما وصلت بعد. بتنرسل لما يرجع النت.</p>` : ''}
     <h2>ألعاب اليوم</h2>
     <ul class="games">
-      ${row('word', 'ك', 'خمّن الكلمة في ٦ محاولات. نفس الكلمة للكل.')}
-      ${row('sudoku', '٩', 'سهل أو متوسط أو صعب. أسرع حل يتصدر.')}
-      ${row('quiz', '؟', 'اختر موضوع وجاوب ٦ أسئلة.')}
+      ${row('word', 'ك', 'خمّن الكلمة في 6 محاولات. نفس الكلمة للكل.')}
+      ${row('sudoku', '9', 'سهل أو متوسط أو صعب. أسرع حل يتصدر.')}
+      ${row('quiz', '؟', 'اختر موضوع وجاوب 6 أسئلة.')}
       ${row('duel', '▦', 'سكّر المربعات قبل خصمك، كل واحد من تلفونه.')}
     </ul>
     <p class="muted">أول مرة تلعب كل لعبة في اليوم هي اللي تنحسب في الدوري. بعدها العب براحتك.</p>
 
     <h2>دوري الأسبوع</h2>
-    ${lg.length ? `<table class="league"><thead><tr><th>#</th><th style="text-align:start">الاسم</th><th>ك</th><th>٩</th><th>؟</th><th>▦</th><th>المجموع</th></tr></thead><tbody>
+    ${lg.length ? `<table class="league"><thead><tr><th>#</th><th style="text-align:start">الاسم</th><th>ك</th><th>9</th><th>؟</th><th>▦</th><th>المجموع</th></tr></thead><tbody>
       ${lg.map((r, i) => `<tr class="${r.name === my ? 'me' : ''}"><td>${AR(i + 1)}</td><td class="n">${who(r.name)}</td><td>${AR(r.word)}</td><td>${AR(r.sudoku)}</td><td>${AR(r.quiz)}</td><td>${AR(r.duel)}</td><td class="t">${AR(r.total)}</td></tr>`).join('')}
       </tbody></table>` : '<p>الدوري فاضي هالأسبوع. أول لعبة تفتتحه.</p>'}
     ${champ ? `<p class="muted">بطل الأسبوع اللي فات: ${who(champ.name)} بـ ${pl(champ.total, 'نقطة', 'نقاط')}.</p>` : ''}
-    <p class="muted">النقاط: كلمة اليوم من ١ إلى ٦ حسب المحاولات، السودوكو ٣ أو ٤ أو ٦ حسب الصعوبة، كل إجابة صحيحة بنقطة، والمربعات ٤ للفوز و٢ للتعادل و١ للخسارة.</p>
+    <p class="muted">النقاط: كلمة اليوم من 1 إلى 6 حسب المحاولات، السودوكو 3 أو 4 أو 6 حسب الصعوبة، كل إجابة صحيحة بنقطة، والمربعات 4 للفوز و2 للتعادل و1 للخسارة.</p>
 
     <h2>أرقام العائلة</h2>
     <ul class="facts">${facts(all, week)}</ul>
@@ -148,7 +148,7 @@ function facts(all, week) {
   if (abest) li('أعلى نسبة إجابات صحيحة', `${who(abest[0])}: ${AR(Math.round(abest[1] * 100))}٪`);
   const night = {}; all.forEach(e => { const h = new Date(e.at).getHours(); if (h < 5) night[e.by] = (night[e.by] || 0) + 1 });
   const owl = top1(night);
-  if (owl) li('سهران العائلة (بعد ١٢ بالليل)', `${who(owl[0])}: ${pl(owl[1], 'لعبة', 'ألعاب')}`);
+  if (owl) li('سهران العائلة (بعد 12 بالليل)', `${who(owl[0])}: ${pl(owl[1], 'لعبة', 'ألعاب')}`);
   const hours = {}; all.forEach(e => { const h = new Date(e.at).getHours(); hours[h] = (hours[h] || 0) + 1 });
   const peak = top1(hours);
   if (peak) li('أكثر وقت نلعب فيه', 'الساعة ' + hourName(+peak[0]));

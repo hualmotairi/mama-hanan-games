@@ -36,7 +36,7 @@ if (gamePage('sudoku')) {
     sel = S.cells.indexOf(0);
     $('#app').innerHTML = `<p class="timer" id="tm" aria-live="off"></p><div class="sud" id="sud" role="grid" aria-label="لوحة السودوكو"></div>
       <div class="pad" id="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-v="${n}">${AR(n)}</button>`).join('')}<button data-v="0" aria-label="مسح">⌫</button></div>
-      <p class="row"><button class="btn" id="hint">تلميح (+٣٠ ثانية)</button><button class="btn" id="lvls">الصعوبة</button></p><div id="after"></div>`;
+      <p class="row"><button class="btn" id="hint">تلميح (يزيد 30 ثانية)</button><button class="btn" id="lvls">الصعوبة</button></p><div id="after"></div>`;
     $('#sud').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { sel = +b.dataset.i; draw() } };
     $('#pad').onclick = e => { const b = e.target.closest('[data-v]'); if (b) put(+b.dataset.v) };
     $('#hint').onclick = () => { if (sel >= 0 && !P.puzzle[sel]) { S.hints++; S.sec += 30; S.cells[sel] = P.solution[sel]; save(); check() } };

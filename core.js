@@ -2,7 +2,7 @@
 const REPO = 'hualmotairi/mama-hanan-games-data';
 const SITE = 'https://hualmotairi.github.io/mama-hanan-games/';
 const $ = s => document.querySelector(s);
-const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const AR = n => String(n); // English digits: the owner finds Arabic ٢ and ٣ too alike
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LS = k => { try { return localStorage.getItem(k) } catch { return null } };
 const LSset = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch {} };
