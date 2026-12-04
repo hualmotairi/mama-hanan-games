@@ -95,8 +95,13 @@ function gamePage(g) {
   if (!me()) { location.replace('./'); return false }
   document.title = GAMES[g] + ' · ألعاب بيت أمي حنان';
   document.body.insertAdjacentHTML('afterbegin', `<header class="top small"><a href="./" class="back">الرئيسية</a>
-    <h1>${GAMES[g]}</h1><button class="snd" id="snd" aria-pressed="${FX.on}" aria-label="الصوت">${FX.on ? '🔊' : '🔇'}</button><span class="who">${face(prof(me()))} ${esc(me())}</span></header><div class="band" aria-hidden="true"></div>`);
+    <h1>${GAMES[g]}</h1><button class="tut" id="tut" aria-label="طريقة اللعب">؟</button><button class="snd" id="snd" aria-pressed="${FX.on}" aria-label="الصوت">${FX.on ? '🔊' : '🔇'}</button><span class="who">${face(prof(me()))} ${esc(me())}</span></header><div class="band" aria-hidden="true"></div>`);
   $('#snd').onclick = () => { const on = FX.toggle(); $('#snd').textContent = on ? '🔊' : '🔇'; $('#snd').setAttribute('aria-pressed', on) };
+  // tutorial.js loads only when needed: on a first visit to this game, or when ؟ is pressed
+  const tut = () => { if (window.tutorial) return tutorial(g);
+    const s = document.createElement('script'); s.src = 'tutorial.js'; s.onload = () => tutorial(g); document.head.append(s) };
+  $('#tut').onclick = tut;
+  if (!LS('mh_tut:' + g)) tut();
   flush().catch(() => {});
   const rm = document.createElement('aside'); rm.id = 'ratemid'; document.querySelector('main').after(rm); askFun(rm, g, false);
   if (!doneToday(g) && !MATCHES.includes(g) && !['duel', 'predict', 'vote', 'whosaid'].includes(g)) markStarted(g, true);

@@ -1,3 +1,8 @@
+/* Playpen Sans Arabic (SIL Open Font License 1.1), hosted here with only its Arabic and Latin parts: Google's copy also carries
+   black-and-white emoji that replaced the phone's colour ones (😍 and others) */
+@font-face { font-family: 'Playpen Sans Arabic'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(fonts/playpen-arabic.woff2) format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1 }
+@font-face { font-family: 'Playpen Sans Arabic'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(fonts/playpen-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF }
+@font-face { font-family: 'Playpen Sans Arabic'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(fonts/playpen-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD }
 /* Sadu weaving palette: wool, Sadu red, camel, indigo, night */
 :root {
   /* default theme (Sadu); core.js swaps these per player */
@@ -316,3 +321,63 @@ summary::-webkit-details-marker { display: none }
 .rps-last { display: flex; justify-content: center; align-items: center; gap: 18px; font-size: 3.4rem; margin: 6px 0 0 }
 .rps-last b { font-size: 1rem; color: var(--soft) }
 .pick .btn.right { background: var(--indigo); border-color: var(--indigo); color: #fff } .pick .btn.wrong { background: var(--sadu); border-color: var(--sadu); color: #fff }
+
+/* ---------- game tutorials (tutorial.js): the resting state is the end of each demo ---------- */
+.tu-stage { display: grid; gap: 8px; justify-items: center; margin: 4px auto 10px; padding: 12px 8px; border-radius: 12px; background: var(--given); pointer-events: none; min-height: 7rem; align-content: center }
+.tu-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center }
+.tu-ltr { direction: ltr } .tu-rtl { direction: rtl }
+.tu-word .tile { width: 44px; height: 44px; font-size: 1.4rem }
+.tu-chip { display: inline-grid; width: 1.8em; height: 1.8em; font-size: 1rem; vertical-align: middle; margin-inline-end: 4px }
+.tu-pill { display: inline-grid; justify-items: center; min-width: 52px; padding: 6px 10px; border-radius: 10px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); font: 700 1rem/1.2 var(--ui) }
+.tu-pill b { font-size: 1.3rem } .tu-pill small { font-weight: 400; font-size: .75rem; color: var(--soft) }
+.tu-okb { background: var(--indigo-l) }
+.tu-sunk { background: var(--sadu-d); color: #fff }
+.tu-g { display: grid; grid-template-columns: repeat(var(--n), 34px); gap: 3px }
+.tu-c { display: grid; place-items: center; height: 34px; border-radius: 6px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); font: 700 1.05rem/1 var(--ui) }
+.tu-box { gap: 0; box-shadow: 0 0 0 3px var(--night); border-radius: 4px } .tu-box .tu-c { border-radius: 0 }
+.tu-n { background: var(--camel-l) }
+.tu-new { color: var(--indigo) }
+.tu-hit { background: var(--indigo-l) }
+.tu-key, .tu-btn, .tu-opt { display: inline-grid; place-items: center; min-width: 40px; height: 40px; padding: 0 10px; border-radius: 10px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); font: 700 1rem/1 var(--ui) }
+.tu-btn { background: var(--night); color: #fff }
+.tu-op { background: var(--camel); color: var(--on-camel) }
+.tu-ok { background: var(--indigo); color: #fff }
+.tu-opts { max-width: 18rem }
+.tu-q { padding: 8px 12px; border-radius: 10px; background: var(--card); text-align: center; font-weight: 600 }
+.tu-big { font-size: 2rem; line-height: 1.3 }
+.tu-input { display: inline-grid; place-items: center; min-width: 8rem; height: 40px; padding: 0 10px; border-radius: 10px; background: var(--card); box-shadow: inset 0 0 0 2px var(--night) }
+.tu-bar { width: 14rem; height: 10px; border-radius: 5px; background: var(--line); overflow: hidden } .tu-bar i { display: block; height: 100%; width: 25%; background: var(--sadu) }
+.tu-bars { display: grid; gap: 6px; width: 14rem } .tu-bars i { display: block; height: 14px; border-radius: 7px; width: var(--w); background: var(--indigo) }
+.tu-ans { margin: 0; font: 700 1.8rem/1.3 var(--ui); min-height: 1.3em }
+.tu-type { display: inline-block }
+.tu-scr button, .tu-mem button { pointer-events: none } .tu-scr button { width: 44px; height: 44px; font-size: 1.3rem }
+.tu-mem { width: 13rem; gap: 5px; margin: 0 } .tu-mem button { font-size: 1.3rem; border-radius: 8px }
+.tu-grp { width: 100%; max-width: 20rem; margin: 0 } .tu-grp button { min-height: 40px; font-size: .85rem }
+.tu-grp .tu-selb { background: var(--night); color: #fff }
+.tu-done { display: block; width: 100%; max-width: 20rem; padding: 8px; border-radius: 10px; background: var(--camel-l); text-align: center }
+.tu-dot { font-size: 1.4rem; color: var(--sadu) }
+.tu-c4, .tu-sea { width: 13rem; margin: 0 } .tu-c4 { gap: 3px; padding: 5px } .tu-sea button { font-size: .8rem }
+.tu-dbx { width: 9rem; height: auto }
+.tu-cap { margin: 0; direction: ltr; font-weight: 600 }
+:where(.tu-in, .tu-tap) { display: inline-block } /* a demo's own display (grid keys, tiles) wins */
+.tu-stage.play .tu-in { animation: tu-in .35s var(--d, 0s) both cubic-bezier(.3, 1.4, .6, 1) }
+.tu-stage.play .tu-tap { animation: tu-tap .7s var(--d, 0s) both }
+.tu-stage.play .tu-col { animation: tu-col .5s var(--d, 0s) both }
+.tu-stage.play .tu-selb { animation: tu-selb .3s var(--d, 0s) both }
+.tu-stage.play .tu-slide { animation: tu-slide .4s var(--d, 0s) both ease-out }
+.tu-stage.play .tu-drop { animation: tu-drop .45s var(--d, 0s) both cubic-bezier(.5, 0, .7, 1.3) }
+.tu-stage.play .tu-type { animation: tu-type 1.6s .3s both steps(5) }
+.tu-stage.play .tu-bar i { animation: tu-bar 4s linear both }
+.tu-stage.play .tu-grow { animation: tu-grow .6s var(--d, 0s) both ease-out }
+.tu-stage.play .tu-warn { animation: tu-warn .9s var(--d, 0s) 2 both }
+@keyframes tu-in { from { opacity: 0; transform: scale(.4) } }
+@keyframes tu-tap { 0% { box-shadow: 0 0 0 0 var(--camel); transform: scale(1) } 40% { box-shadow: 0 0 0 6px var(--camel); transform: scale(.9) } }
+@keyframes tu-col { from { background: var(--card); border-color: var(--night); color: var(--night); transform: rotateX(90deg) } 50% { transform: rotateX(90deg) } }
+@keyframes tu-selb { from { background: var(--given); color: var(--night) } }
+@keyframes tu-slide { from { transform: translateX(300%) } }
+@keyframes tu-drop { from { transform: translateY(-400%); opacity: 0 } 30% { opacity: 1 } }
+@keyframes tu-type { from { clip-path: inset(0 0 0 100%) } }
+@keyframes tu-bar { from { width: 100% } }
+@keyframes tu-grow { from { width: 0 } }
+@keyframes tu-warn { 50% { stroke: var(--sadu) } }
+.top .tut { background: none; border: 0; color: #fff; font: 700 1.4rem/1 var(--ui); min-width: 44px; min-height: 44px; padding: 0 }

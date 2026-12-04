@@ -25,10 +25,11 @@ self.addEventListener('notificationclick', e => {
 
 // Online, the browser loads pages itself: on iPhones a service worker in the way made every page about 1 s slower (measured 2026-12-04).
 // The copy below is only for opening the Home Screen app without a signal. It is refreshed in the background once each time this worker starts.
-const KEEP = 'site-v2';
+const KEEP = 'site-v4';
 const FILES = `index.html allowed.js c4.html content.js core.js db.js duel.html emoji.html estimate.html flags.html fx.js groups.html icon.png logic.js
   manifest.webmanifest match.js memory.html merge.html predict.html questions.js quiz.html race.html rps.html scramble.html search.html ships.html
-  style.css sudoku.html target.html themes.js vote.html whosaid.html word.html words.js`.split(/\s+/)
+  style.css sudoku.html target.html themes.js tutorial.js vote.html whosaid.html word.html words.js
+  fonts/playpen-arabic.woff2 fonts/playpen-latin.woff2`.split(/\s+/)
   .concat(['app', 'auth', 'database'].map(m => `https://www.gstatic.com/firebasejs/13.4.0/firebase-${m}.js`));
 let fresh = null;
 const refresh = () => fresh ||= caches.open(KEEP).then(c => c.addAll(FILES)).catch(() => { fresh = null });

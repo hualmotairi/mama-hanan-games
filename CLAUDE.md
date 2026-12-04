@@ -19,6 +19,8 @@ Family game site (Arabic, RTL, phone first) for 7 players aged 17 to 54. Test ve
 - `words.js` 5-letter answers (keyboard letters only, no hamza forms); `questions.js` quiz, 8 topics, 3 levels.
 - `themes.js` themes (everyday, seasonal by Hijri date, custom from two colours with contrast checks); `vendor/dicebear.js` bundled DiceBear 9.4.3, loaded only in the profile editor.
 - `fonts.html` font picker test page for the owner.
+- `fonts/` self-hosted Playpen Sans Arabic (arabic, latin, latin-ext only). Google's CSS also ships the font's black-and-white emoji, which replaced the phone's colour emoji (2026-12-04).
+- `tutorial.js` how-to-play cards with small looping demos, one set per game (longer for harder games). Opens on a game's first visit (`mh_tut:<g>`) and from the ؟ in the header; loaded only when needed.
 
 ## Rules decided with the owner (2026-12-03)
 - Fun first. Measure it: one-tap rating after each game, opened vs finished, quiz topics shown vs picked. Keep collecting; owner adjusts later.
