@@ -196,3 +196,11 @@ a.btn { text-decoration: none; color: inherit }
 .mrg .v32 { background: var(--indigo-l) } .mrg .v64 { background: var(--indigo); color: #fff }
 .mrg .v128, .mrg .v256 { background: var(--sadu); color: #fff; font-size: 1.35rem }
 .mrg .v512, .mrg .v1024, .mrg .v2048 { background: var(--night); color: var(--wool); font-size: 1.2rem }
+
+/* ---------- tour and install guide ---------- */
+.tour { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: #0009 }
+.tour-card { width: 100%; max-width: 26rem; max-height: 90vh; overflow: auto; background: var(--wool); border-radius: 16px; padding: 20px 20px 12px; border-top: 8px solid var(--sadu) }
+.tour-card h2 { margin-top: 4px; text-align: center }
+.tour-ic { font: 700 3rem/1 var(--ui); text-align: center; margin: 4px 0 0 }
+.steps { padding-inline-start: 1.4em }
+.steps li { margin-bottom: 10px }

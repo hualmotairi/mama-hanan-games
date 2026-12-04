@@ -174,24 +174,89 @@ function vHome() {
     <h2>تنبيه «دورك»</h2>
     <div id="push">${pushBox()}</div>
 
-    <p class="row" style="margin-top:28px"><button class="btn" id="look">شكلي</button><button class="btn" id="swap">تغيير اللاعب</button><button class="btn" id="out">فصل هذا الجهاز</button></p>`;
+    <p class="row" style="margin-top:28px"><button class="btn" id="look">شكلي</button><button class="btn" id="swap">تغيير اللاعب</button><button class="btn" id="out">فصل هذا الجهاز</button></p>
+    <p class="row"><button class="btn" id="tour">جولة في الموقع</button><button class="btn" id="how">البرنامج والتنبيهات</button></p>`;
   $('#look').onclick = () => vProfile(my);
-  $('#pon')?.addEventListener('click', async () => {
-    $('#pon').disabled = true;
-    const ok = await (await dbReady).pushOn(my).catch(() => false);
-    if (ok) LSset('mh_push:' + my, 1);
-    $('#push').innerHTML = ok ? pushBox() : '<p class="err">ما انفتحت التنبيهات. افتح إعدادات التلفون وخل الإشعارات مسموحة لهالموقع، وجرّب مرة ثانية.</p>';
-  });
+  $('#tour').onclick = () => tour(0);
+  $('#how').onclick = () => vInstall();
+  if (LS('mh_tour') !== TOUR_V) tour(0); // everyone sees the tour once, and again when there's something new
+  $('#pon')?.addEventListener('click', turnOnPush);
   $('#swap').onclick = () => { LSset('mh_player', null); vPick() };
   $('#out').onclick = () => { if (confirm('بينمسح رمز العائلة من هذا الجهاز، وبتحتاج تدخله مرة ثانية.')) { LSset('mh_code', null); location.reload() } };
 }
 
+async function turnOnPush() {
+  $('#pon').disabled = true;
+  const ok = await (await dbReady).pushOn(me()).catch(() => false);
+  if (ok) LSset('mh_push:' + me(), 1);
+  $('#push').innerHTML = ok ? pushBox() : '<p class="err">ما انفتحت التنبيهات. افتح إعدادات التلفون وخل الإشعارات مسموحة لهالموقع، وجرّب مرة ثانية.</p>';
+}
 // iPhones only allow notifications for sites added to the Home Screen
 function pushBox() {
   if (LS('mh_push:' + me())) return '<p>التنبيهات شغالة على هذا التلفون. بيوصلك تنبيه لما يجي دورك في المربعات.</p>';
-  if (isIOS && !installed) return '<p>عشان يوصلك تنبيه لما يجي دورك: اضغط زر المشاركة تحت في سفاري، بعدين «إضافة إلى الشاشة الرئيسية». افتح الألعاب من الأيقونة الجديدة وشغّل التنبيهات من هني.</p>';
+  if (isIOS && !installed) return '<p>عشان يوصلك تنبيه لما يجي دورك، حط الموقع على الشاشة الرئيسية كبرنامج وافتحه من هناك.</p><p><button class="btn main wide" onclick="vInstall()">وريني الطريقة</button></p>';
   if (!('Notification' in window)) return '<p class="muted">هذا المتصفح ما يدعم التنبيهات.</p>';
   return '<p><button class="btn main wide" id="pon">شغّل التنبيهات</button></p>';
+}
+
+/* ---------- tour: a few cards on first visit and after big updates ---------- */
+const TOUR_V = '2026-12-04';
+const TOUR = [
+  ['👋', 'هلا فيك', 'ألعاب قصيرة كل يوم للعائلة. كل لعبة تعطيك نقاط في دوري الأسبوع، والدوري يبدأ من جديد كل أحد.'],
+  ['ك', 'ألعاب اليوم', 'كلمة اليوم والسودوكو وسؤال وجواب. اللغز نفسه للكل، وأول مرة تلعب كل لعبة في اليوم هي اللي تنحسب. بعدها العب براحتك.'],
+  ['🆕', 'جديد: ألغاز سريعة', 'دوّر الكلمات، رتّب الحروف، لعبة الذاكرة ودمج الأرقام. وسؤال وجواب صار فيه أكثر من 300 سؤال، منها موضوع جديد للألغاز.'],
+  ['▦', 'المربعات', 'تحدَّ أحد من العائلة، كل واحد من تلفونه وفي أي وقت. اختار الحجم: سريعة 3×3، عادية 4×4، أو طويلة 5×5. وفيه سودوكو صغير 6×6 للي يبي شي سريع.'],
+  ['🔔', 'تنبيه «دورك»', 'حط الموقع على الشاشة الرئيسية كبرنامج، وشغّل التنبيهات. بيوصلك تنبيه لما أحد يتحداك أو يجي دورك.', 'how'],
+  ['🏆', 'الدوري والأرقام', 'تحت في الرئيسية: جدول الأسبوع، بطل الأسبوع اللي فات، وأرقام العائلة. وبعد كل لعبة قول لنا عجبتك ولا لا، عشان نزيد اللي يعجبكم.'],
+  ['🎨', 'شكلك', 'من زر «شكلي» تختار رمزك ولون اسمك وشكل الموقع على تلفونك.']
+];
+function tour(i) {
+  document.querySelector('.tour')?.remove();
+  const done = () => { LSset('mh_tour', TOUR_V); document.querySelector('.tour')?.remove(); $('#tour')?.focus() };
+  const [icon, title, text, extra] = TOUR[i], last = i === TOUR.length - 1;
+  document.body.insertAdjacentHTML('beforeend', `<div class="tour"><div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tt">
+    <p class="tour-ic" aria-hidden="true">${icon}</p><h2 id="tt">${title}</h2><p>${text}</p>
+    ${extra ? '<p><button class="btn wide" id="tx">وريني الطريقة</button></p>' : ''}
+    <div class="dots" aria-label="${AR(i + 1)} من ${AR(TOUR.length)}">${TOUR.map((_, k) => `<i class="${k < i ? 'ok' : k === i ? 'now' : ''}"></i>`).join('')}</div>
+    <p class="row"><button class="btn main" id="tn">${last ? 'يلا نلعب' : 'التالي'}</button>${i ? '<button class="btn" id="tb">رجوع</button>' : ''}${last ? '' : '<button class="btn" id="ts">تخطّي</button>'}</p></div></div>`);
+  $('#tn').focus();
+  $('#tn').onclick = () => last ? done() : tour(i + 1);
+  $('#tb')?.addEventListener('click', () => tour(i - 1));
+  $('#ts')?.addEventListener('click', done);
+  $('#tx')?.addEventListener('click', () => { done(); vInstall() });
+  document.querySelector('.tour').onkeydown = e => { if (e.key === 'Escape') done() };
+}
+
+/* ---------- how to install the site as an app and turn on notifications ---------- */
+function vInstall(os = /Android/i.test(navigator.userAgent) ? 'android' : 'ios') {
+  const code = `<p class="note">رمز عائلتكم: <b dir="ltr">${esc(cfg.code)}</b><br>البرنامج على الشاشة الرئيسية ما يعرف الرمز اللي في المتصفح، فبيطلبه منك مرة وحدة.</p>`;
+  const steps = os === 'ios' ? [
+    'افتح الموقع في <b>سفاري</b>. إذا فتحته من رابط في واتساب، اضغط على أيقونة البوصلة أو «فتح في سفاري».',
+    'اضغط زر المشاركة: المربع اللي طالع منه سهم لفوق، تحت الشاشة.',
+    'انزل في القائمة واختار <b>«إضافة إلى الشاشة الرئيسية»</b>، بعدين <b>«إضافة»</b> فوق.',
+    'سكّر سفاري وافتح <b>«ألعاب حنان»</b> من الأيقونة الجديدة على الشاشة.',
+    'اكتب رمز العائلة واختار اسمك.',
+    'انزل في الصفحة الرئيسية واضغط <b>«شغّل التنبيهات»</b>، بعدين <b>«سماح»</b>.'
+  ] : [
+    'افتح الموقع في <b>كروم</b>.',
+    'اضغط النقاط الثلاث ⋮ فوق، واختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.',
+    'افتح <b>«ألعاب حنان»</b> من الأيقونة الجديدة.',
+    'إذا طلب رمز العائلة، اكتبه واختار اسمك.',
+    'انزل في الصفحة الرئيسية واضغط <b>«شغّل التنبيهات»</b>، بعدين <b>«سماح»</b>.'
+  ];
+  $('#app').innerHTML = `<h2>البرنامج والتنبيهات</h2>
+    <p>حط الموقع على تلفونك مثل البرنامج، وخله ينبهك لما يجي دورك أو أحد يتحداك.</p>
+    <p class="tabs" role="group" aria-label="نوع التلفون"><button type="button" data-os="ios" aria-pressed="${os === 'ios'}">آيفون</button><button type="button" data-os="android" aria-pressed="${os === 'android'}">أندرويد</button></p>
+    <ol class="steps">${steps.map(t => `<li>${t}</li>`).join('')}</ol>
+    ${code}
+    ${os === 'ios' ? '<p class="muted">التنبيهات تحتاج آيفون عليه iOS 16.4 أو أحدث.</p>' : ''}
+    <p class="muted">إذا وقفت التنبيهات: إعدادات التلفون ← الإشعارات ← ألعاب حنان ← سماح. بعدين افتح الألعاب واضغط «شغّل التنبيهات» مرة ثانية.</p>
+    <div id="push">${me() && !(isIOS && !installed) ? pushBox() : ''}</div>
+    <p><button class="btn wide" id="back">رجوع</button></p>`;
+  document.querySelectorAll('[data-os]').forEach(b => b.onclick = () => vInstall(b.dataset.os));
+  $('#back').onclick = () => me() ? vHome() : vPick();
+  $('#pon')?.addEventListener('click', turnOnPush);
+  scrollTo(0, 0);
 }
 
 function facts(all, week) {
