@@ -99,9 +99,10 @@ for (let k = 0; k < 50; k++) {
   const p = L.targetPuzzle('t' + k);
   assert(p.goal >= 101 && p.goal <= 999 && p.nums.length === 6, 'target puzzle in range');
 }
-assert.deepStrictEqual([L.calc(7, '-', 9), L.calc(9, '÷', 2), L.calc(8, '÷', 2), L.calc(6, '×', 7)], [null, null, 4, 42]);
+assert.deepStrictEqual([L.calc(7, '-', 9), L.calc(9, '÷', 2), L.calc(8, '÷', 2), L.calc(6, '×', 7), L.calc(2, '÷', 8), L.calc(5, '-', 5)], [2, null, 4, 42, 4, null]);
 assert.deepStrictEqual([L.targetPts(0), L.targetPts(4), L.targetPts(10), L.targetPts(11)], [3, 2, 1, 0]);
-assert(L.near(110, 100) && !L.near(121, 100));
+assert(L.near(110, 100) && !L.near(121, 100) && L.near(1966, 1961, '') && !L.near(1967, 1961, ''));
+assert.strictEqual(L.today(new Date('2026-12-04T22:30:00Z')), '2026-12-05', 'family day is Kuwait time');
 { const cells = Array(42).fill('');
   assert.strictEqual(L.c4Drop(cells, 3), 38);
   [38, 39, 40].forEach(i => cells[i] = 'a'); assert.strictEqual(L.c4Line(cells), null);

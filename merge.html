@@ -6,7 +6,7 @@
 <title>دمج الأرقام</title>
 <meta name="theme-color" content="#A3242B">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
 <script src="themes.js"></script>
@@ -32,7 +32,7 @@ if (gamePage('merge')) {
       <p>اسحب على اللوحة بإصبعك، أو اضغط الأسهم تحت. كل المربعات تتحرك مع بعض لنفس الجهة.</p>
       <p>إذا تلاقى رقمين نفس بعض يصيرون رقم واحد: 2 و 2 تصير 4، و 4 و 4 تصير 8، وهكذا.</p>
       <p>بعد كل حركة يطلع رقم جديد. حاول توصل لأكبر رقم قبل لا تترس اللوحة. 256 بنقطتين، 512 بثلاث، 1024 بأربع.</p></details>
-    <div class="mrg" id="mrg" role="img" aria-live="polite"></div>
+    <div class="mrg" id="mrg" role="img"></div><p class="sr" id="say" aria-live="polite"></p>
     <div class="arrows" id="arr"><button class="btn" data-d="0" aria-label="يسار">←</button><button class="btn" data-d="2" aria-label="فوق">↑</button><button class="btn" data-d="3" aria-label="تحت">↓</button><button class="btn" data-d="1" aria-label="يمين">→</button></div>
     <p class="row" id="ctl"><button class="btn" id="stop">خلصت، احسب نتيجتي</button></p><div id="after"></div>`;
   const top = () => Math.max(...S.g);
@@ -55,6 +55,7 @@ if (gamePage('merge')) {
     S.g[born] = rand() < .9 ? 2 : 4;
     save(); busy = true;
     m.merged.length ? FX.pop() : FX.tap();
+    $('#say').textContent = (m.merged.length ? `دمجت ${m.merged.map(i => S.g[i]).join(' و ')}. ` : '') + `طلع ${S.g[born]}`; // the change only, not all 16 cells
     if (top() > old && top() >= 128) { FX.good(); $('#sc').textContent = `وصلت ${AR(top())}! 🔥` }
     setTimeout(() => { busy = false; draw(born, m.merged); if (!L.canMove(S.g)) end() }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 130);
   }

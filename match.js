@@ -16,14 +16,14 @@ function matchPage(R) {
 
   async function vList() {
     if (!cfg.code) { $('#app').innerHTML = '<p>هذا التلفون مو مربوط. افتح الصفحة الرئيسية أول.</p>'; return }
-    const db = await dbReady, data = await db.all();
-    setFam(data.family || FAM);
-    const going = Object.values(data.duels || {}).filter(d => d.type === g && !d.done && (d.a === me() || d.b === me())).sort((x, y) => myTurn(y) - myTurn(x));
+    const db = await dbReady, [family, recent] = await Promise.all([db.get('family'), db.recentDuels()]);
+    setFam(family || FAM);
+    const going = recent.filter(d => d.type === g && !d.done && (d.a === me() || d.b === me())).sort((x, y) => myTurn(y) - myTurn(x));
     const rivals = FAM.filter(p => p.n !== me());
     $('#app').innerHTML = `<p>${R.intro} كل واحد يلعب من تلفونه، وفي أي وقت.</p>
       ${going.length ? `<h2>المواجهات الجارية</h2><div class="opts">${going.map(d => {
         const o = d.a === me() ? d.b : d.a;
-        return `<a class="btn${myTurn(d) ? ' main' : ''}" href="?id=${esc(d.id)}">ضد ${esc(whoTxt(o))}: ${myTurn(d) ? 'دورك' : 'دوره'}</a>`;
+        return `<a class="btn${myTurn(d) ? ' main' : ''}" href="?id=${esc(d.id)}">ضد ${esc(whoTxt(o))}: ${myTurn(d) ? 'دورك' : 'مو دورك'}</a>`;
       }).join('')}</div>` : ''}
       <h2>تحدّى أحد</h2>
       ${rivals.length ? `<div class="pick">${rivals.map(p => `<button class="btn" data-n="${esc(p.n)}">${who(p.n)}</button>`).join('')}</div>` : '<p>ما في أحد ثاني مسجّل بعد.</p>'}`;
@@ -33,7 +33,7 @@ function matchPage(R) {
     const nid = Date.now().toString(36), now = new Date().toISOString();
     const d = { id: nid, type: g, a: me(), b: opp, turn: me(), created: now, at: now, ...R.start(nid) };
     try { await (await dbReady).createDuel(d) } catch { return alert('ما قدرنا نبدأ المواجهة. تأكد من النت.') }
-    await notify(opp, `${GAMES[g]} ${R.icon}`, `${me()} يتحداك.`, link(nid), tag(nid));
+    await notify(opp, `${GAMES[g]} ${R.icon}`, `تحدي جديد من ${me()} 🔥`, link(nid), tag(nid));
     location.search = '?id=' + nid;
   }
 
@@ -52,7 +52,7 @@ function matchPage(R) {
   function draw() {
     const mine = myTurn(D), s = R.score(D);
     const side = (p, k) => `<div class="p ${p === D.a ? 'a' : 'b'}${(D.turn === p || D.turn === '*') && !D.done ? ' on' : ''}">${who(p)}${s ? `<b>${AR(s[k])}</b>` : ''}</div>`;
-    const status = D.done ? (D.winner ? (D.winner === me() ? 'فزت! 🏆' : `فاز ${who(D.winner)}`) : 'تعادل!') : R.status?.(D, mine) || (mine ? 'دورك' : `دور ${esc(other())}. أول ما يلعب بتشوف حركته هني.`);
+    const status = D.done ? (D.winner ? (D.winner === me() ? 'فزت! 🏆' : `فاز ${who(D.winner)}`) : 'تعادل!') : R.status?.(D, mine) || (mine ? 'دورك' : `الدور عند ${esc(other())}. أول حركة بتطلع لك هني.`);
     $('#app').innerHTML = `<div class="score2">${side(D.a, 0)}<span class="muted">ضد</span>${side(D.b, 1)}</div>
       <p class="msg" id="msg" role="status">${status}</p>${R.view(D, mine)}<div id="after"></div>`;
     R.bind(act);
@@ -64,7 +64,7 @@ function matchPage(R) {
       $('#re').onclick = () => create(other());
       if (!LS('mh_rated:' + id)) { askFun($('#fun'), g); $('#fun').addEventListener('click', () => LSset('mh_rated:' + id, 1), { once: true }) }
     } else if (!mine) {
-      after.innerHTML = `<p><button class="btn wide" id="nudge">نبّه ${esc(other())} إن دوره</button></p>`;
+      after.innerHTML = `<p><button class="btn wide" id="nudge">نبّه ${esc(other())}</button></p>`;
       $('#nudge').onclick = () => shareText(`دورك يا ${other()} في ${GAMES[g]} ${R.icon}\n${link()}`, $('#nudge'));
     }
   }

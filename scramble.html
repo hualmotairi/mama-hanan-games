@@ -6,7 +6,7 @@
 <title>رتّب الحروف</title>
 <meta name="theme-color" content="#A3242B">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
 <script src="themes.js"></script>
@@ -15,6 +15,7 @@
 <main id="app"></main>
 <script src="logic.js"></script>
 <script src="words.js"></script>
+<script src="allowed.js"></script>
 <script src="fx.js"></script>
 <script src="core.js"></script>
 <script type="module" src="db.js"></script>
@@ -39,9 +40,9 @@ if (gamePage('scramble')) {
     $('#skip').onclick = () => { $('#msg').textContent = `الكلمة: ${P[S.i].w}`; next(false, 1400) };
   }
   function check() {
-    const guess = pick.map(k => P[S.i].mix[k]).join('');
+    const guess = pick.map(k => P[S.i].mix[k]).join(''); // another real word from the same letters counts too
     draw();
-    if (guess === P[S.i].w) { $('#msg').textContent = 'صح!'; FX.good(); FX.anim($('#msg'), 'pop'); S.solved++; next(true, 700) }
+    if (guess === P[S.i].w || ALLOWED.has(guess) && !guess.startsWith('ال')) { $('#msg').textContent = 'صح!'; FX.good(); FX.anim($('#msg'), 'pop'); S.solved++; next(true, 700) }
     else { $('#msg').textContent = 'مو هذي. جرّب ترتيب ثاني.'; FX.bad(); FX.anim($('#tiles'), 'shake'); setTimeout(() => { pick = []; draw() }, 900) }
   }
   function next(ok, wait) {

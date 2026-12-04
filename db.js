@@ -1,7 +1,7 @@
 /* db.js: Firebase Realtime Database. Each phone signs in anonymously; data lives under f/<family code>, which the rules only open to signed-in phones that know the code. */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import { getDatabase, ref, get, set, update, onValue, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
+import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import { getDatabase, ref, get, set, update, onValue, runTransaction, query, orderByKey, startAt } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 
 // Web config is public by design; the family code is the secret
 const app = initializeApp({
@@ -13,16 +13,32 @@ const app = initializeApp({
   appId: '1:738240729049:web:0e1d429fefbd31768613c8'
 });
 const VAPID = 'BIxbYLNgeZX29lu2xC_jvYWFrvfHZcyuKiP95-Q41CiQEaT69nwyJbCpiEEORZ3Qw55SY4pVVikKSKkTfuvYzpI'; // public half of the push key
-const auth = getAuth(app), db = getDatabase(app);
-const signedIn = new Promise((ok, fail) => {
+// initializeAuth without a popup resolver skips the 40 KB sign-in frame that anonymous sign-in never uses; same storage as before, so phones keep their sign-in
+const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] }), db = getDatabase(app);
+// No network at first: keep trying when it comes back instead of leaving the page stuck on an error
+const signedIn = new Promise(ok => {
   const off = onAuthStateChanged(auth, u => { if (u) { off(); ok(u) } });
-  signInAnonymously(auth).catch(fail);
+  let wait = null; // one retry at a time: whichever comes first, the signal or 15 s
+  const again = () => { clearTimeout(wait); removeEventListener('online', again); tryIn() };
+  const tryIn = () => signInAnonymously(auth).catch(() => { addEventListener('online', again, { once: true }); wait = setTimeout(again, 15000) });
+  tryIn();
 });
 const r = p => ref(db, `f/${cfg.code}/${p}`);
 const duelOf = d => d && { ...d, lines: d.lines || {}, boxes: d.boxes || {} }; // Firebase drops empty objects
 
 const DB = {
-  all: async () => (await get(ref(db, `f/${cfg.code}`))).val() || {},
+  // The home page needs the family, recent weeks of results and recent matches, not the whole history
+  home: async () => {
+    const ago = d => new Date(Date.now() - d * 864e5);
+    const [family, predict, duels, log] = await Promise.all([
+      get(r('family')), get(r('predict')), get(query(r('duels'), orderByKey(), startAt(DB.since(70)))),
+      get(query(r('log'), orderByKey(), startAt(L.weekOf(L.today(ago(63))))))]);
+    return { family: family.val(), predict: predict.val(), duels: duels.val(), log: log.val() };
+  },
+  // Match ids are Date.now() in base 36, so a key range is a time range
+  since: days => (Date.now() - days * 864e5).toString(36),
+  recentDuels: async (days = 60) => Object.values((await get(query(r('duels'), orderByKey(), startAt(DB.since(days))))).val() || {}).map(duelOf),
+  watchRecentDuels: (days, cb) => onValue(query(r('duels'), orderByKey(), startAt(DB.since(days))), s => cb(s.val())),
   exists: async code => (await get(ref(db, `f/${code}/family`))).exists(),
   // Family list changes go through a transaction, so two phones adding names at once both land
   editFamily: fn => runTransaction(r('family'), cur => fn(cur || [])).then(x => x.snapshot.val() || []),
@@ -49,4 +65,4 @@ const DB = {
     return true;
   }
 };
-signedIn.then(() => resolveDB(DB), e => rejectDB(e));
+signedIn.then(() => resolveDB(DB));

@@ -6,13 +6,13 @@
 <title>تصويت اليوم</title>
 <meta name="theme-color" content="#A3242B">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
 <script src="themes.js"></script>
 </head>
 <body>
-<main id="app"><p class="muted">جارِ التحميل…</p></main>
+<main id="app"><p class="muted">لحظة…</p></main>
 <script src="logic.js"></script>
 <script src="content.js"></script>
 <script src="fx.js"></script>
@@ -34,7 +34,7 @@ if (gamePage('vote')) {
     $('#v').innerHTML = (mine
       ? `<ul class="bars">${names.slice().sort((a, b) => count(b) - count(a)).map(k => `<li><span>${who(k)}</span><i style="--w:${n ? count(k) / n * 100 : 0}%"></i><b>${AR(count(k))}</b></li>`).join('')}</ul>
          <p class="muted">صوّت ${ppl(n)} للحين، والنتيجة تتغير لين آخر اليوم. صوتك راح لـ ${who(mine)}، وما أحد يشوف منو صوّت لمنو.</p>`
-      : `<p class="muted">اختر واحد من العائلة. تصويتك سري، وتشوف النتيجة بعد ما تصوّت. التصويت بنقطة.</p>
+      : `<p class="muted">اختار واحد من العائلة. تصويتك سري، وتشوف النتيجة بعد ما تصوّت. التصويت بنقطة.</p>
          <div class="pick">${names.map(k => `<button class="btn" data-n="${esc(k)}">${who(k)}</button>`).join('')}</div>`);
     document.querySelectorAll('[data-n]').forEach(b => b.onclick = async () => {
       document.querySelectorAll('[data-n]').forEach(x => x.disabled = true);

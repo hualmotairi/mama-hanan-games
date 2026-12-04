@@ -6,13 +6,13 @@
 <title>حجر ورقة مقص</title>
 <meta name="theme-color" content="#A3242B">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
 <script src="themes.js"></script>
 </head>
 <body>
-<main id="app"><p class="muted">جارِ التحميل…</p></main>
+<main id="app"><p class="muted">لحظة…</p></main>
 <script src="logic.js"></script>
 <script src="match.js"></script>
 <script src="fx.js"></script>
@@ -27,7 +27,7 @@ if (gamePage('rps')) {
     g: 'rps', icon: '✊✋✌️', intro: 'كل جولة تختار حجر أو ورقة أو مقص، واختيارك ما يبين لين يختار خصمك. أول واحد يفوز بـ 3 جولات يفوز.',
     start: () => ({ turn: '*' }),
     score: D => { const s = L.rpsScore(D.rounds || []); return [s.a, s.b] },
-    status: (D, mine) => D[myKey(D)] ? `اخترت ${E[D[myKey(D)]]}. ننطر ${esc(them(D))} يختار.` : 'اختر: حجر أو ورقة أو مقص',
+    status: (D, mine) => D[myKey(D)] ? `اخترت ${E[D[myKey(D)]]}. ننطر اختيار ${esc(them(D))}.` : 'اختار: حجر، ورقة، مقص',
     view(D, mine) {
       const last = (D.rounds || []).at(-1), n = (D.rounds || []).length;
       const res = last && (last[0] === last[1] ? 'تعادل' : L.RPS[last[0]] === last[1] ? `الجولة لـ ${esc(D.a)}` : `الجولة لـ ${esc(D.b)}`);

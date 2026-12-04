@@ -2,7 +2,8 @@
 const L = {};
 
 /* ---------- dates (the phone's local day) ---------- */
-L.today = (d = new Date()) => d.toLocaleDateString('en-CA');
+// The family day runs on Kuwait time, so a phone abroad gets the same puzzle and league day
+L.today = (d = new Date()) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kuwait' });
 L.dayNum = day => Math.round(Date.parse(day + 'T00:00:00Z') / 864e5);
 L.weekOf = day => { const t = new Date(day + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - t.getUTCDay()); return t.toISOString().slice(0, 10) }; // weeks start on Sunday
 
@@ -230,10 +231,13 @@ L.targetPuzzle = seed => {
     if (acc >= 101 && acc <= 999) return { nums, goal: acc };
   }
 };
-L.calc = (a, op, b) => op === '+' ? a + b : op === '-' ? (a > b ? a - b : null) : op === '×' ? a * b : b && a % b === 0 ? a / b : null;
+// Subtraction and division work either way round (3 − 7 gives 4); the result must stay a whole number above zero
+L.calc = (a, op, b) => { const [x, y] = op === '-' || op === '÷' ? [Math.max(a, b), Math.min(a, b)] : [a, b];
+  return op === '+' ? x + y : op === '-' ? (x > y ? x - y : null) : op === '×' ? x * y : y && x % y === 0 ? x / y : null };
 L.targetPts = gap => gap === 0 ? 3 : gap <= 5 ? 2 : gap <= 10 ? 1 : 0;
 // Closest number: a point when the guess is within 20% of the answer
-L.near = (guess, ans) => Math.abs(guess - ans) <= Math.abs(ans) * .2;
+// Years (no unit) must be within 5 years; anything else within 20%
+L.near = (guess, ans, unit) => Math.abs(guess - ans) <= (unit === '' ? 5 : Math.abs(ans) * .2);
 
 /* ---------- two-phone games beyond dots and boxes ---------- */
 // Four in a row: 7 columns, 6 rows, row 0 at the top; cells hold 'a', 'b' or ''

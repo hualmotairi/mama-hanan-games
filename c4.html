@@ -6,13 +6,13 @@
 <title>أربعة ورا بعض</title>
 <meta name="theme-color" content="#A3242B">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
 <script src="themes.js"></script>
 </head>
 <body>
-<main id="app"><p class="muted">جارِ التحميل…</p></main>
+<main id="app"><p class="muted">لحظة…</p></main>
 <script src="logic.js"></script>
 <script src="match.js"></script>
 <script src="fx.js"></script>
@@ -28,7 +28,7 @@ if (gamePage('c4')) {
     status: (D, mine) => mine ? `دورك: اضغط على عمود (قطعك ${mark(D, me())})` : `دور ${esc(D.a === me() ? D.b : D.a)} (${mark(D, D.turn)})`,
     view(D, mine) {
       const c = cellsOf(D), line = L.c4Line(c) || [];
-      return `<div class="c4" role="grid" aria-label="اللوحة، 7 أعمدة">${c.map((x, i) => `<button data-c="${i % 7}" class="${x ? 'p' + x : ''}${line.includes(i) ? ' win' : ''}${i === D.lastC ? ' drop' : ''}" aria-label="عمود ${i % 7 + 1}${x ? ': ' + (x === 'a' ? D.a : D.b) : ''}" ${mine ? '' : 'tabindex="-1"'}></button>`).join('')}</div>`;
+      return `<div class="c4" role="group" aria-label="اللوحة، 7 أعمدة">${c.map((x, i) => `<button data-c="${i % 7}" class="${x ? 'p' + x : ''}${line.includes(i) ? ' win' : ''}${i === D.lastC ? ' drop' : ''}" aria-label="عمود ${i % 7 + 1}${x ? ': ' + (x === 'a' ? D.a : D.b) : ''}" ${mine ? '' : 'tabindex="-1"'}></button>`).join('')}</div>`;
     },
     bind: act => { $('.c4').onclick = e => { const b = e.target.closest('[data-c]'); if (b) act(+b.dataset.c) } },
     move(d, col, p) {

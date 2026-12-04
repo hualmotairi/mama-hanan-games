@@ -6,7 +6,7 @@
 <title>دوّر الكلمات</title>
 <meta name="theme-color" content="#A3242B">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
 <script src="themes.js"></script>
@@ -42,7 +42,7 @@ if (gamePage('search')) {
   if (!S.sec && !doneToday('search')) track('open', 'search');
   $('#app').innerHTML = `<p class="timer" id="tm"></p><h2 style="text-align:center;margin-top:0">${theme}</h2>
     <p class="muted" style="text-align:center">اضغط أول حرف وآخر حرف من الكلمة. الكلمات من اليمين لليسار، ومن فوق لتحت، وبالمايل.</p>
-    <div class="ws" id="ws" role="grid" aria-label="حروف اللعبة"></div><ul class="wsl" id="wl"></ul><div id="after"></div>`;
+    <div class="ws" id="ws" role="group" aria-label="حروف اللعبة"></div><ul class="wsl" id="wl"></ul><div id="after"></div>`;
   const save = () => LSset(K, JSON.stringify(S));
   function draw() {
     const hit = new Set(P.words.filter(x => S.found.includes(x.w)).flatMap(x => x.cells));

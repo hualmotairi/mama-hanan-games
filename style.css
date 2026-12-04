@@ -24,6 +24,7 @@ button { font: inherit; color: inherit; cursor: pointer }
 .top.small { display: flex; align-items: center; gap: 10px; padding: 12px 14px; text-align: start }
 .top.small h1 { font-size: 1.5rem; flex: 1; text-align: center }
 .top .back, .top .who { color: #fff; font-size: .95rem; min-width: 5.5rem; text-decoration: none }
+.top .back { display: inline-flex; align-items: center; min-height: 44px }
 .top .who { text-align: end }
 .top .back::before { content: '→ ' }
 .band { height: 22px; border-block: 5px solid var(--night);
@@ -103,7 +104,8 @@ a.btn { text-decoration: none; color: inherit }
 .msg { text-align: center; min-height: 1.6em; font-weight: 600 }
 
 /* sudoku */
-.sud { display: grid; grid-template-columns: repeat(9, 1fr); max-width: 380px; margin: 8px auto; border: 3px solid var(--night); direction: ltr }
+.sud { display: grid; grid-template-columns: repeat(9, 1fr); max-width: 420px; margin: 8px auto; border: 3px solid var(--night); direction: ltr }
+@media (max-width: 440px) { .sud { margin-inline: -12px } } /* 9×9 cells reach about 42 px on a phone */
 .sud button { aspect-ratio: 1; border: 1px solid var(--line); background: var(--card); font: 600 1.35rem/1 var(--ui); padding: 0; color: var(--indigo) }
 .sud button:not(.given) { color: #1E5BB8 }
 .sud button.given { color: var(--night); background: var(--given); font-weight: 800 }
@@ -210,6 +212,9 @@ a.btn { text-decoration: none; color: inherit }
 .arrows .btn { min-width: 58px; font-size: 1.4rem }
 .how { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; margin: 8px 0 }
 .how summary { font-weight: 700; cursor: pointer }
+summary { min-height: 44px; display: flex; align-items: center; gap: 6px }
+summary::before { content: '◂' } details[open] > summary::before { content: '▾' }
+summary::-webkit-details-marker { display: none }
 .how p { margin: 6px 0 }
 
 /* ---------- tour and install guide ---------- */

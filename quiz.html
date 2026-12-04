@@ -6,7 +6,7 @@
 <title>سؤال وجواب</title>
 <meta name="theme-color" content="#A3242B">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
 <script src="themes.js"></script>
@@ -22,11 +22,13 @@
 if (gamePage('quiz')) {
   const day = L.today(), nKey = `mh_quizn:${me()}:${day}`, seenKey = `mh_seen:${me()}`;
   let round = +(LS(nKey) || 0), topic, qs, i, marks, t0;
+  // A round in progress is saved, so a reload carries on instead of dealing new questions
+  const CK = `mh_quizcur:${me()}:${day}`, keep = () => LSset(CK, JSON.stringify({ topic, qs, marks, t0 }));
 
   function vTopics() {
     const shown = L.suggestTopics(TOPICS, me() + day + round, JSON.parse(LS('mh_topicw') || '{}')), done = doneToday('quiz');
-    $('#app').innerHTML = `<h2>اختر موضوع</h2>
-      ${done ? `<p class="note">لعبتها اليوم وأخذت ${pl(done.pts, 'نقطة', 'نقاط')}. هذي الجولة للمتعة.</p>` : '<p>6 أسئلة، من السهل للصعب. كل إجابة صحيحة بنقطة.</p>'}
+    $('#app').innerHTML = `<h2>اختار موضوع</h2>
+      ${done ? `<p class="note">لعبتها اليوم وأخذت ${pl(done.pts, 'نقطة', 'نقاط')}. هذي الجولة للمتعة.</p>` : '<p>6 أسئلة، من السهل للصعب. كل جواب صح بنقطة.</p>'}
       <div class="opts">${shown.map(t => `<button class="btn" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
       <p><button class="btn wide" id="other">مواضيع ثانية</button></p>`;
     document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
@@ -42,7 +44,7 @@ if (gamePage('quiz')) {
     if (!doneToday('quiz')) track('open', 'quiz');
     LSset(seenKey, JSON.stringify([...seen, ...qs.map(q => q.id)].slice(-300)));
     round++; LSset(nKey, round);
-    ask();
+    keep(); ask();
   }
   const dots = () => `<div class="dots" aria-label="السؤال ${AR(i + 1)} من ${AR(qs.length)}">${qs.map((_, k) => `<i class="${k < marks.length ? marks[k] ? 'ok' : 'no' : k === i ? 'now' : ''}"></i>`).join('')}</div>`;
   function ask() {
@@ -55,7 +57,7 @@ if (gamePage('quiz')) {
   }
   function answer(b) {
     const q = qs[i], ok = b.dataset.o === q.right;
-    marks.push(ok);
+    marks.push(ok); keep();
     document.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (x.dataset.o === q.right) x.classList.add('right') });
     if (!ok) { b.classList.add('wrong'); FX.bad(); FX.anim(b, 'shake') } else { FX.good(); FX.anim(b, 'pop') }
     $('#msg').textContent = ok ? 'صح!' : `الجواب: ${q.right}`;
@@ -64,6 +66,7 @@ if (gamePage('quiz')) {
     $('#next').onclick = () => { i++; i < qs.length ? ask() : end() };
   }
   function end() {
+    LSset(CK, null);
     const ok = marks.filter(Boolean).length, sec = Math.round((Date.now() - t0) / 1000);
     const first = finish('quiz', { topic, ok, of: qs.length, pts: ok, sec });
     ok >= qs.length / 2 ? FX.celebrate(ok === qs.length ? 'كاملة! 🏆' : 'كفو! 🎉', `${ok} من ${qs.length}`) : FX.lose();
@@ -74,7 +77,8 @@ if (gamePage('quiz')) {
     $('#again').onclick = vTopics;
     askFun($('#fun'), 'quiz');
   }
-  vTopics();
+  const cur = JSON.parse(LS(CK) || 'null');
+  if (cur) { ({ topic, qs, marks, t0 } = cur); i = marks.length; i < qs.length ? ask() : end() } else vTopics();
 }
 </script>
 </body>

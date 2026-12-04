@@ -6,13 +6,13 @@
 <title>المربعات</title>
 <meta name="theme-color" content="#A3242B">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
 <script src="themes.js"></script>
 </head>
 <body>
-<main id="app"><p class="muted">جارِ التحميل…</p></main>
+<main id="app"><p class="muted">لحظة…</p></main>
 <script src="logic.js"></script>
 <script src="fx.js"></script>
 <script src="core.js"></script>
@@ -28,15 +28,15 @@ if (gamePage('duel')) {
   /* ---------- no game open: start one, or continue ---------- */
   async function vList() {
     if (!cfg.code) { $('#app').innerHTML = '<p>هذا التلفون مو مربوط. افتح الصفحة الرئيسية أول.</p>'; return }
-    const db = await dbReady, data = await db.all();
-    setFam(data.family || FAM); // new players may have joined since the home page was opened
-    const mine = (await db.duels()).filter(d => typeOf(d) === 'duel' && (d.a === me() || d.b === me()));
+    const db = await dbReady, [family, recent] = await Promise.all([db.get('family'), db.recentDuels()]);
+    setFam(family || FAM); // new players may have joined since the home page was opened
+    const mine = recent.filter(d => typeOf(d) === 'duel' && (d.a === me() || d.b === me()));
     const going = mine.filter(d => !d.done).sort((x, y) => (y.turn === me()) - (x.turn === me()));
     const rivals = FAM.filter(p => p.n !== me());
     $('#app').innerHTML = `<p>صفّوا خطوط بين النقاط. اللي يسكّر مربع ياخذه ويلعب مرة ثانية. كل واحد يلعب من تلفونه، وفي أي وقت.</p>
       ${going.length ? `<h2>المواجهات الجارية</h2><div class="opts">${going.map(d => {
         const o = d.a === me() ? d.b : d.a;
-        return `<a class="btn${d.turn === me() ? ' main' : ''}" href="?id=${esc(d.id)}">ضد ${esc(whoTxt(o))}: ${d.turn === me() ? 'دورك' : 'دوره'}</a>`;
+        return `<a class="btn${d.turn === me() ? ' main' : ''}" href="?id=${esc(d.id)}">ضد ${esc(whoTxt(o))}: ${d.turn === me() ? 'دورك' : 'مو دورك'}</a>`;
       }).join('')}</div>` : ''}
       <h2>تحدّى أحد</h2>
       <p class="tabs" role="group" aria-label="حجم اللوحة">${[[3, 'سريعة 3×3'], [4, 'عادية 4×4'], [5, 'طويلة 5×5']].map(([n, t]) => `<button type="button" data-z="${n}" aria-pressed="${n === size}">${t}</button>`).join('')}</p>
@@ -48,7 +48,7 @@ if (gamePage('duel')) {
     const nid = Date.now().toString(36), now = new Date().toISOString();
     const d = { id: nid, a: me(), b: opp, n, turn: me(), created: now, at: now };
     try { await (await dbReady).createDuel(d) } catch { return alert('ما قدرنا نبدأ المواجهة. تأكد من النت.') }
-    await notify(opp, 'المربعات ▦', `${me()} يتحداك. أنت اللي بعده.`, `${SITE}duel.html?id=${nid}`, 'duel-' + nid);
+    await notify(opp, 'المربعات ▦', `تحدي جديد من ${me()} 🔥`, `${SITE}duel.html?id=${nid}`, 'duel-' + nid);
     location.search = '?id=' + nid;
   }
 
@@ -76,12 +76,12 @@ if (gamePage('duel')) {
     for (const [k, p] of Object.entries(D.boxes)) svg += `<rect class="box-${p === D.a ? 'a' : 'b'}" x="${o + sp * k[1] + 4}" y="${o + sp * k[0] + 4}" width="${sp - 8}" height="${sp - 8}" rx="3"/><text x="${o + sp * k[1] + sp / 2}" y="${o + sp * k[0] + sp / 2}">${prof(p).e}</text>`;
     for (const l of all) {
       const [x1, y1, x2, y2] = xy(l), on = D.lines[l];
-      const hit = !on && mine ? `<line class="hit" data-l="${l}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" tabindex="0" role="button" aria-label="خط"/>` : '';
+      const hit = !on && mine ? `<line class="hit" data-l="${l}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" tabindex="0" role="button" aria-label="${l[0] === 'h' ? 'خط أفقي' : 'خط عمودي'}، صف ${+l[1] + 1} عمود ${+l[2] + 1}"/>` : '';
       svg += `${hit}<line class="ln${on ? ' on' : ''}${l === D.last ? ' last' : ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
     }
     for (let r = 0; r <= n; r++) for (let c = 0; c <= n; c++) svg += `<circle class="dot" cx="${o + sp * c}" cy="${o + sp * r}" r="6"/>`;
     const side = p => `<div class="p ${p === D.a ? 'a' : 'b'}${D.turn === p && !D.done ? ' on' : ''}">${who(p)}<b>${AR(count(p))}</b></div>`;
-    const status = D.done ? (D.winner ? (D.winner === me() ? 'فزت! 🏆' : `فاز ${who(D.winner)}`) : 'تعادل!') : mine ? 'دورك: صف خط' : `دور ${esc(other())}. أول ما يلعب بتشوف حركته هني.`;
+    const status = D.done ? (D.winner ? (D.winner === me() ? 'فزت! 🏆' : `فاز ${who(D.winner)}`) : 'تعادل!') : mine ? 'دورك: صف خط' : `الدور عند ${esc(other())}. أول حركة بتطلع لك هني.`;
     $('#app').innerHTML = `<div class="score2">${side(D.a)}<span class="muted">ضد</span>${side(D.b)}</div>
       <p class="msg" id="msg" role="status">${status}</p>
       <svg class="dbx" viewBox="0 0 ${2 * o + sp * n} ${2 * o + sp * n}" role="group" aria-label="لوحة المربعات">${svg}</svg>
@@ -96,7 +96,7 @@ if (gamePage('duel')) {
       $('#re').onclick = () => create(other(), L.dbSize(D));
       if (!LS('mh_rated:' + id)) { askFun($('#fun'), 'duel'); $('#fun').addEventListener('click', () => LSset('mh_rated:' + id, 1), { once: true }) }
     } else if (!mine) {
-      after.innerHTML = `<p><button class="btn wide" id="nudge">نبّه ${esc(other())} إن دوره</button></p>`;
+      after.innerHTML = `<p><button class="btn wide" id="nudge">نبّه ${esc(other())}</button></p>`;
       $('#nudge').onclick = () => shareText(`دورك يا ${other()} في المربعات ▦\n${link()}`, $('#nudge'));
     }
   }

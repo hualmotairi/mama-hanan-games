@@ -6,7 +6,7 @@
 <title>سودوكو</title>
 <meta name="theme-color" content="#A3242B">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
 <script src="themes.js"></script>
@@ -26,7 +26,7 @@ if (gamePage('sudoku')) {
   function vLevels() {
     clearInterval(tick);
     const done = doneToday('sudoku');
-    $('#app').innerHTML = `<h2>اختر الصعوبة</h2>
+    $('#app').innerHTML = `<h2>اختار الصعوبة</h2>
       ${done ? `<p class="note">خلصت سودوكو اليوم (${L.LEVELS[done.lv].name}). أي حل ثاني للمتعة وما ينحسب في الدوري.</p>` : '<p>كل الأهل يحلون نفس اللغز اليوم. أسرع حل يتصدر.</p>'}
       <div class="opts">${Object.entries(L.LEVELS).map(([k, v]) => {
         const s = JSON.parse(LS(K(k)) || 'null');
@@ -39,7 +39,7 @@ if (gamePage('sudoku')) {
     S = JSON.parse(LS(K(k)) || 'null') || { cells: P.puzzle.slice(), sec: 0, hints: 0 };
     if (!S.sec && !doneToday('sudoku')) track('open', 'sudoku', { lv: k });
     sel = S.cells.indexOf(0);
-    $('#app').innerHTML = `<p class="timer" id="tm" aria-live="off"></p><div class="sud" id="sud" role="grid" aria-label="لوحة السودوكو"></div>
+    $('#app').innerHTML = `<p class="timer" id="tm" aria-live="off"></p><div class="sud" id="sud" role="group" aria-label="لوحة السودوكو"></div>
       <div class="pad" id="pad">${[...Array(N)].map((_, i) => i + 1).map(n => `<button data-v="${n}">${AR(n)}</button>`).join('')}<button data-v="0" aria-label="مسح">⌫</button></div>
       <p class="row"><button class="btn" id="hint">تلميح (يزيد 30 ثانية)</button><button class="btn" id="lvls">الصعوبة</button></p><div id="after"></div>`;
     $('#sud').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { sel = +b.dataset.i; draw() } };

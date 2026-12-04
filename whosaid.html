@@ -6,13 +6,13 @@
 <title>منو قالها؟</title>
 <meta name="theme-color" content="#A3242B">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
 <script src="themes.js"></script>
 </head>
 <body>
-<main id="app"><p class="muted">جارِ التحميل…</p></main>
+<main id="app"><p class="muted">لحظة…</p></main>
 <script src="logic.js"></script>
 <script src="content.js"></script>
 <script src="fx.js"></script>
@@ -31,7 +31,8 @@ if (gamePage('whosaid')) {
   })().catch(e => { $('#app').innerHTML = `<p class="err">${esc(e.message)}</p>` });
   function draw() {
     if (!all[me()]) {
-      $('#app').innerHTML = `<p>كل واحد يجاوب على سؤال اليوم، وبعدين تخمّنون منو كتب كل جواب. الكتابة بنقطة، وكل تخمين صح بنقطة (لين 4).</p>
+      if ($('#f')) return; // someone else answered: keep what you are typing
+      $('#app').innerHTML = `<p>كل واحد يجاوب على سؤال اليوم، وبعدين تخمّنون منو كتب كل جواب. الكتابة بنقطة، وكل تخمين صح بنقطة (لين 3).</p>
         <form id="f" class="setup"><label for="t" class="q">${esc(q)}</label><textarea id="t" maxlength="100" rows="3" required></textarea><button class="btn main wide">أرسل جوابي</button></form>`;
       $('#t').focus();
       $('#f').onsubmit = async e => {
@@ -43,7 +44,12 @@ if (gamePage('whosaid')) {
       };
       return;
     }
-    const writers = L.shuffle(Object.keys(all).filter(n => n !== me()), L.rng(me() + day)), open = writers.filter(n => !(n in G));
+    if (!doneToday('whosaid')) finish('whosaid', { pts: 1 }); // the writing point counts as soon as your answer is in
+    // A fixed order: new answers join the end, so the quote on screen never changes under your finger
+    const OK = `mh_saidord:${me()}:${day}`, seen = JSON.parse(LS(OK) || '[]');
+    const writers = seen.concat(L.shuffle(Object.keys(all).filter(n => n !== me() && !seen.includes(n)).sort(), L.rng(me() + day)));
+    LSset(OK, JSON.stringify(writers));
+    const open = writers.filter(n => !(n in G));
     const names = FAM.map(p => p.n).filter(n => n !== me());
     if (open.length) {
       const w = open[0];
@@ -65,9 +71,11 @@ if (gamePage('whosaid')) {
     $('#app').innerHTML = `<p class="muted">${esc(q)}</p><ul class="facts said-all"><li><span>${who(me())}</span><span>${esc(all[me()])}</span></li>
       ${writers.map(n => `<li><span>${who(n)} ${G[n] === n ? '✅' : '❌'}</span><span>${esc(all[n])}</span></li>`).join('')}</ul><div id="after"></div>`;
     if (!writers.length) return $('#after').innerHTML = '<p class="msg">ما أحد كتب غيرك للحين. أول ما يكتبون بتطلع أجوبتهم هني.</p>';
-    if (doneToday('whosaid')) return $('#after').innerHTML = '<p class="muted">إذا كتب أحد بعدين، تقدر تخمّن جوابه هني (للمتعة).</p>';
-    const pts = Math.min(4, 1 + right), first = finish('whosaid', { ok: right, of: writers.length, pts });
-    endScreen('whosaid', `عرفت ${AR(right)} من ${AR(writers.length)}`, `منو قالها؟ 🗨️ عرفت ${AR(right)} من ${AR(writers.length)}`, first, pts, $('#after'), right ? 'كفو! 🕵️' : null);
+    const GK = `mh_saidpts:${me()}:${day}`;
+    if (LS(GK)) return $('#after').innerHTML = '<p class="muted">إذا كتب أحد بعدين، تقدر تخمّن جوابه هني (للمتعة).</p>';
+    // the guessing points are their own result (m: 'guess'), so they count beside the writing point
+    const pts = Math.min(3, right); LSset(GK, 1); track('play', 'whosaid', { m: 'guess', ok: right, of: writers.length, pts }); flush().catch(() => {});
+    endScreen('whosaid', `عرفت ${AR(right)} من ${AR(writers.length)}`, `منو قالها؟ 🗨️ عرفت ${AR(right)} من ${AR(writers.length)}`, true, pts, $('#after'), right ? 'كفو! 🕵️' : null);
   }
 }
 </script>

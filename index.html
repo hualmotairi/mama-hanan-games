@@ -6,7 +6,7 @@
 <title>ألعاب بيت أمي حنان</title>
 <meta name="theme-color" content="#A3242B">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
 <script src="themes.js"></script>
@@ -14,9 +14,8 @@
 <body>
 <header class="top"><h1>ألعاب بيت أمي حنان</h1><p id="hello">تحدي كل يوم للعائلة</p></header>
 <div class="band" aria-hidden="true"></div>
-<main id="app"><p class="muted">جارِ التحميل…</p></main>
+<main id="app"><p class="muted">لحظة…</p></main>
 <script src="logic.js"></script>
-<script src="questions.js"></script>
 <script src="fx.js"></script>
 <script src="core.js"></script>
 <script type="module" src="db.js"></script>
@@ -25,11 +24,18 @@ let events = [], duels = [], preds = [];
 
 /* ---------- load everything for this family ---------- */
 async function load() {
-  await flush().catch(() => {});
-  const data = await (await dbReady).all();
+  // Draw at once from what this phone saw last time, then again when Firebase answers
+  const HK = 'mh_home:' + cfg.code, cached = JSON.parse(LS(HK) || 'null');
+  if (cached && FAM.some(p => p.n === me())) show(cached);
+  flush().catch(() => {});
+  const data = await (await dbReady).home();
+  LSset(HK, JSON.stringify(data));
   setFam(data.family || []);
   if (!FAM.some(p => p.n === me())) return vPick();
-  // shortcut: reads the whole family history on each visit; fine for years at this size, then load recent weeks only
+  show(data);
+}
+function show(data) {
+  // the last 9 weeks of results: enough for the league and the family numbers, and it stays small as the years go by
   events = Object.values(data.log || {}).flatMap(w => Object.values(w));
   const have = new Set(events.map(e => e.id));
   events = events.concat(queue().filter(e => !have.has(e.id))); // results still waiting on this phone count too
@@ -44,8 +50,8 @@ async function load() {
 /* ---------- who is playing on this phone ---------- */
 function vPick() {
   $('#app').innerHTML = `<h2>منو يلعب؟</h2>
-    ${FAM.length ? `<div class="pick">${FAM.map(p => `<button class="btn" data-n="${esc(p.n)}">${who(p.n)}</button>`).join('')}</div>` : '<p>ما في أسماء بعد. أضف اسمك.</p>'}
-    <p><button class="btn wide" id="new">أضف اسم جديد</button></p>`;
+    ${FAM.length ? `<div class="pick">${FAM.map(p => `<button class="btn" data-n="${esc(p.n)}">${who(p.n)}</button>`).join('')}</div>` : '<p>ما في أسماء للحين. ضيف اسمك.</p>'}
+    <p><button class="btn wide" id="new">ضيف اسم جديد</button></p>`;
   document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { LSset('mh_player', b.dataset.n); start() });
   $('#new').onclick = () => vProfile();
 }
@@ -75,7 +81,7 @@ function vProfile(name, err) {
     </div>
     <div class="mine" id="mine"><label>اللون الأساسي <input type="color" id="c1" value="${tc[0]}"></label><label>لون ثاني <input type="color" id="c2" value="${tc[1]}"></label></div>
     ${err ? `<p class="err">${esc(err)}</p>` : ''}
-    <p><button class="btn main wide">${old ? 'حفظ' : 'إضافة واللعب بهذا الاسم'}</button></p>
+    <p><button class="btn main wide">${old ? 'حفظ' : 'ضيفني والعب'}</button></p>
     <p><button type="button" class="btn wide" id="back">رجوع</button></p>
     <p class="credits" id="cred"></p></form>`;
   const paint = () => {
@@ -111,7 +117,8 @@ function vProfile(name, err) {
   $('#back').onclick = () => { applyTheme(prof(me())); old ? vHome() : vPick() };
   $('#pf').onsubmit = async ev => {
     ev.preventDefault();
-    const n = old ? old.n : $('#nm').value.trim().replace(/[\/\.]/g, '');
+    // Firebase keys can't hold . # $ [ ] /, and invisible direction marks would make two look-alike names
+    const n = old ? old.n : $('#nm').value.replace(/[.#$\[\]\/\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim();
     if (n.length < 2) return vProfile(name, 'اكتب اسم من حرفين أو أكثر.');
     if (!old && FAM.some(p => p.n === n)) return vProfile(name, 'هذا الاسم موجود. اختره من القائمة.');
     const mine = { n, e, c, t, ...(a ? { a } : {}), ...(t === 'custom' ? { tc } : {}) };
@@ -123,7 +130,7 @@ function vProfile(name, err) {
 }
 
 /* ---------- home ---------- */
-const hourName = h => `${AR(h % 12 || 12)} ${h < 12 ? 'الصبح' : h < 17 ? 'الظهر' : 'بالليل'}`;
+const hourName = h => `${AR(h % 12 || 12)} ${h >= 4 && h < 12 ? 'الصبح' : h >= 12 && h < 15 ? 'الظهر' : h >= 15 && h < 18 ? 'العصر' : h >= 18 && h < 20 ? 'المغرب' : 'بالليل'}`;
 const top1 = (obj, better = (a, b) => a > b) => Object.entries(obj).reduce((x, y) => !x || better(y[1], x[1]) ? y : x, null);
 function vHome() {
   const day = L.today(), week = L.weekOf(day), my = me();
@@ -146,12 +153,12 @@ function vHome() {
   const pending = queue().length;
 
   $('#app').innerHTML = `
-    ${pending && cfg.code ? `<p class="note">في ${AR(pending)} نتيجة على هذا الجهاز ما وصلت بعد. بتنرسل لما يرجع النت.</p>` : ''}
+    ${pending && cfg.code ? `<p class="note">في ${pl(pending, 'نتيجة', 'نتايج')} على هالتلفون ما وصلت للحين. بتنرسل أول ما يرجع النت.</p>` : ''}
     <h2>ألعاب اليوم</h2>
     <ul class="games">
       ${row('word', 'ك', 'خمّن الكلمة في 6 محاولات. نفس الكلمة للكل، وأحياناً تكون كلمة كويتية.')}
       ${row('sudoku', '9', 'سهل أو متوسط أو صعب. أسرع حل يتصدر.')}
-      ${row('quiz', '؟', 'اختر موضوع وجاوب 6 أسئلة.')}
+      ${row('quiz', '؟', 'اختار موضوع وجاوب 6 أسئلة.')}
       ${row('race', '⏱', 'نفس 5 أسئلة للعائلة، 15 ثانية لكل سؤال.')}
       ${row('groups', '🧩', '16 كلمة، لقّ المجموعات الأربع.')}
     </ul>
@@ -188,12 +195,12 @@ function vHome() {
     ${champ ? `<p class="muted">بطل الأسبوع اللي فات: ${who(champ.name)} بـ ${pl(champ.total, 'نقطة', 'نقاط')}.</p>` : ''}
     <details class="how"><summary>كيف تنحسب النقاط؟</summary>
       <p>كلمة اليوم من 1 إلى 6 حسب المحاولات. السودوكو 2 للصغير، و3 و4 و6 حسب الصعوبة.</p>
-      <p>نقطة لكل جواب صح في سؤال وجواب، وسباق السؤال، والإيموجي، والأعلام، وأقرب رقم، ونقطة لكل كلمة في رتّب الحروف.</p>
+      <p>نقطة لكل جواب صح في سؤال وجواب، وسباق السؤال، والإيموجي، والأعلام، وأقرب رقم (الجواب الصح إذا قرّبت 20٪، والسنوات بفرق 5 أو أقل)، ونقطة لكل كلمة في رتّب الحروف.</p>
       <p>أربع مجموعات: 4 ناقص الغلطات. اوصل للرقم: 3 بالضبط، 2 إذا الفرق 5 أو أقل، 1 إذا 10 أو أقل. دوّر الكلمات 3، الذاكرة من 1 إلى 3، دمج الأرقام من 1 إلى 4.</p>
       <p>المواجهات (المربعات، أربعة ورا بعض، حرب السفن، حجر ورقة مقص): 4 للفوز و2 للتعادل و1 للخسارة.</p>
-      <p>التصويت بنقطة. منو قالها: نقطة للكتابة ونقطة لكل تخمين صح لين 4. توقّع النتيجة: 3 للنتيجة بالضبط و1 للفايز الصح، لكل مباراة.</p></details>
+      <p>التصويت بنقطة. منو قالها: نقطة للكتابة ونقطة لكل تخمين صح لين 3. توقّع النتيجة: 3 للنتيجة بالضبط و1 للفايز الصح، لكل مباراة.</p></details>
 
-    <h2>أرقام العائلة</h2>
+    <h2>أرقام العائلة <span class="muted">(آخر شهرين)</span></h2>
     <ul class="facts">${facts(all, week)}</ul>
 
     <h2>شنو يعجبنا</h2>
@@ -203,7 +210,7 @@ function vHome() {
     <h2>تنبيه «دورك»</h2>
     <div id="push">${pushBox()}</div>
 
-    <p class="row" style="margin-top:28px"><button class="btn" id="look">شكلي</button><button class="btn" id="swap">تغيير اللاعب</button><button class="btn" id="out">فصل هذا الجهاز</button></p>
+    <p class="row" style="margin-top:28px"><button class="btn" id="look">شكلي</button><button class="btn" id="swap">تغيير اللاعب</button><button class="btn" id="out">افصل هالتلفون</button></p>
     <p class="row"><button class="btn" id="tour">جولة في الموقع</button><button class="btn" id="how">البرنامج والتنبيهات</button></p>`;
   $('#look').onclick = () => vProfile(my);
   $('#tour').onclick = () => tour(0);
@@ -222,7 +229,7 @@ async function turnOnPush() {
 }
 // iPhones only allow notifications for sites added to the Home Screen
 function pushBox() {
-  if (LS('mh_push:' + me())) return '<p>التنبيهات شغالة على هذا التلفون. بيوصلك تنبيه لما يجي دورك في المربعات.</p>';
+  if (LS('mh_push:' + me())) return '<p>التنبيهات شغالة على هذا التلفون. بيوصلك تنبيه لما يجي دورك أو أحد يتحداك.</p>';
   if (isIOS && !installed) return '<p>عشان يوصلك تنبيه لما يجي دورك، حط الموقع على الشاشة الرئيسية كبرنامج وافتحه من هناك.</p><p><button class="btn main wide" onclick="vInstall()">وريني الطريقة</button></p>';
   if (!('Notification' in window)) return '<p class="muted">هذا المتصفح ما يدعم التنبيهات.</p>';
   return '<p><button class="btn main wide" id="pon">شغّل التنبيهات</button></p>';
@@ -255,7 +262,12 @@ function tour(i) {
   $('#tb')?.addEventListener('click', () => tour(i - 1));
   $('#ts')?.addEventListener('click', done);
   $('#tx')?.addEventListener('click', () => { done(); vInstall() });
-  document.querySelector('.tour').onkeydown = e => { if (e.key === 'Escape') done() };
+  document.querySelector('.tour').onkeydown = e => {
+    if (e.key === 'Escape') return done();
+    if (e.key !== 'Tab') return; // keep focus inside the card
+    const b = [...document.querySelectorAll('.tour button')], k = b.indexOf(document.activeElement);
+    if (e.shiftKey ? k <= 0 : k === b.length - 1) { e.preventDefault(); b[e.shiftKey ? b.length - 1 : 0].focus() }
+  };
 }
 
 /* ---------- how to install the site as an app and turn on notifications ---------- */
@@ -304,7 +316,7 @@ function facts(all, week) {
   if (wbest) li('أقل محاولات في كلمة اليوم', `${who(wbest[0])}: ${AR(wbest[1].toFixed(1))} بالمعدل`);
   const acc = {}; Object.entries(by).forEach(([n, es]) => { const q = es.filter(e => e.g === 'quiz'); if (q.length >= 2) acc[n] = q.reduce((s, e) => s + e.ok, 0) / q.reduce((s, e) => s + e.of, 0) });
   const abest = top1(acc);
-  if (abest) li('أعلى نسبة إجابات صحيحة', `${who(abest[0])}: ${AR(Math.round(abest[1] * 100))}٪`);
+  if (abest) li('أكثر واحد يجاوب صح', `${who(abest[0])}: ${AR(Math.round(abest[1] * 100))}٪`);
   const night = {}; all.forEach(e => { const h = new Date(e.at).getHours(); if (h < 5) night[e.by] = (night[e.by] || 0) + 1 });
   const owl = top1(night);
   if (owl) li('سهران العائلة (بعد 12 بالليل)', `${who(owl[0])}: ${pl(owl[1], 'لعبة', 'ألعاب')}`);
@@ -333,6 +345,8 @@ function insights(plays) {
   events.filter(e => e.t === 'pick').forEach(e => { e.shown.forEach(t => shown[t] = (shown[t] || 0) + 1); if (e.picked) picked[e.picked] = (picked[e.picked] || 0) + 1 });
   Object.keys(shown).sort((a, b) => (picked[b] || 0) / shown[b] - (picked[a] || 0) / shown[a])
     .forEach(t => out.push(`<li><span>${esc(t)}</span><span>انختار ${AR(picked[t] || 0)} من ${pl(shown[t], 'مرة', 'مرات')}</span></li>`));
+  const tried = [...new Set(events.filter(e => e.t === 'reject').map(e => e.w))].slice(-12);
+  if (tried.length) out.push(`<li><span>كلمات رفضتها لعبة الكلمة</span><span>${esc(tried.join('، '))}</span></li>`);
   return out.join('');
 }
 

@@ -12,8 +12,12 @@ const cfg = { code: cleanCode(LS('mh_code')) || null };
 let resolveDB, rejectDB;
 const dbReady = new Promise((ok, fail) => { resolveDB = ok; rejectDB = fail });
 const me = () => LS('mh_player');
+// A result belongs to the day its puzzle was dealt, even if the game ends after midnight
+const PAGE_DAY = L.today();
 // Arabic counted nouns: 3 to 10 take the plural
-const pl = (n, one, many) => `${AR(n)} ${n >= 3 && n <= 10 ? many : one}`;
+// two of something is one word in Arabic: نقطتين، مباراتين
+const DUAL = { 'نقطة': 'نقطتين', 'مباراة': 'مباراتين', 'حركة': 'حركتين', 'لعبة': 'لعبتين', 'يوم': 'يومين', 'دقيقة': 'دقيقتين', 'مرة': 'مرتين', 'غلطة': 'غلطتين', 'نتيجة': 'نتيجتين', 'تعادل': 'تعادلين', 'شخص': 'شخصين', 'سفينة': 'سفينتين' };
+const pl = (n, one, many) => n === 2 && DUAL[one] ? DUAL[one] : `${AR(n)} ${n >= 3 && n <= 10 ? many : one}`;
 // how many people: واحد، اثنين، 3 أشخاص…
 const ppl = n => n === 1 ? 'واحد' : n === 2 ? 'اثنين' : pl(n, 'شخص', 'أشخاص');
 const mmss = s => AR(`${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`);
@@ -45,7 +49,7 @@ const typeOf = d => MATCHES.includes(d.type) ? d.type : 'duel';
 /* ---------- results: kept on the phone first, then added to this player's weekly log, so nothing is lost offline ---------- */
 const queue = () => JSON.parse(LS('mh_queue') || '[]');
 function track(t, g, extra = {}) {
-  const e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), t, g, by: me(), day: L.today(), at: new Date().toISOString(), ...extra };
+  const e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), t, g, by: me(), day: PAGE_DAY, at: new Date().toISOString(), ...extra };
   LSset('mh_queue', JSON.stringify([...queue(), e]));
   return e;
 }
@@ -60,7 +64,7 @@ async function doFlush() {
   const sent = new Set(q.map(e => e.id));
   LSset('mh_queue', JSON.stringify(queue().filter(e => !sent.has(e.id))));
 }
-const doneKey = g => `mh_done:${me()}:${g}:${L.today()}`;
+const doneKey = g => `mh_done:${me()}:${g}:${PAGE_DAY}`;
 const doneToday = g => JSON.parse(LS(doneKey(g)) || 'null');
 function finish(g, result) {
   const first = !doneToday(g);
@@ -76,6 +80,10 @@ const PUSH_URL = 'https://mama-hanan-notify.mama-hanan.workers.dev';
 const notify = (to, title, body, url, tag) => fetch(PUSH_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: cfg.code, to, title, body, url, tag }) }).catch(() => {}); // a missed nudge is not worth an error on screen
 // Opening a game clears its notifications from the phone
 const clearNotes = tag => navigator.serviceWorker?.getRegistration().then(r => r?.getNotifications({ tag })).then(ns => (ns || []).forEach(n => n.close())).catch(() => {});
+// One service worker does both jobs: notifications, and keeping the pages so the app opens without a signal
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('firebase-messaging-sw.js').catch(() => {});
+const offlineNote = () => toast('ما في نت. تقدر تلعب، ونتايجك بتنرسل أول ما يرجع النت.');
+addEventListener('offline', offlineNote);
 const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent), installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 
 /* ---------- page parts ---------- */
@@ -87,6 +95,7 @@ function gamePage(g) {
   $('#snd').onclick = () => { const on = FX.toggle(); $('#snd').textContent = on ? '🔊' : '🔇'; $('#snd').setAttribute('aria-pressed', on) };
   flush().catch(() => {});
   watchTurns(g);
+  if (!navigator.onLine) setTimeout(offlineNote, 500);
   return true;
 }
 
@@ -99,11 +108,12 @@ function toast(html, href) {
   document.body.append(el); FX.pop();
   setTimeout(() => el.classList.add('out'), 6000); setTimeout(() => el.remove(), 6600);
 }
-let turnsSeen = null;
+let turnsSeen = null, watching = false;
 async function watchTurns(page) {
-  if (!cfg.code || !me()) return;
+  if (!cfg.code || !me() || watching) return;
+  watching = true;
   const here = new URLSearchParams(location.search).get('id');
-  (await dbReady).watch('duels', all => {
+  (await dbReady).watchRecentDuels(21, all => { // only matches from the last 3 weeks, so this stays small
     const mine = Object.values(all || {}).filter(d => d && !d.done && (d.turn === me() || d.turn === '*') && (d.a === me() || d.b === me()));
     const now = new Set(mine.map(d => d.id + ':' + (d.at || '')));
     if (turnsSeen) mine.filter(d => !turnsSeen.has(d.id + ':' + (d.at || '')) && d.id !== here).forEach(d => {
@@ -116,7 +126,7 @@ async function watchTurns(page) {
 
 /* ---------- quick multiple-choice rounds (emoji, flags, the race): items are { show: html, right, options } ---------- */
 function choiceRound(g, items, { intro = '', timer = 0, share, onEnd } = {}) {
-  const K = `mh_${g}:${me()}:${L.today()}`, S = JSON.parse(LS(K) || 'null') || { i: 0, marks: [], sec: 0 };
+  const K = `mh_${g}:${me()}:${PAGE_DAY}`, S = JSON.parse(LS(K) || 'null') || { i: 0, marks: [], sec: 0 };
   const save = () => LSset(K, JSON.stringify(S));
   let t0, clock;
   if (!S.i && !doneToday(g)) track('open', g);
@@ -129,13 +139,20 @@ function choiceRound(g, items, { intro = '', timer = 0, share, onEnd } = {}) {
       <div class="opts" role="group" aria-labelledby="qt">${q.options.map(o => `<button class="btn" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>
       <p class="msg" id="msg" role="status"></p><div id="nx"></div>`;
     document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => answer(b));
-    t0 = Date.now();
-    if (timer) { $('#bar').style.animationDuration = timer + 's'; clock = setTimeout(() => answer(null), timer * 1000) }
+    // the question's start time is saved, so a reload doesn't give a fresh 15 seconds
+    if (!S.qt) { S.qt = Date.now(); save() }
+    t0 = S.qt;
+    if (timer) {
+      const left = timer * 1000 - (Date.now() - t0);
+      if (left <= 0) return answer(null);
+      $('#bar').style.animationDuration = timer + 's'; $('#bar').style.animationDelay = -(timer - left / 1000) + 's';
+      clock = setTimeout(() => answer(null), left);
+    }
   }
   function answer(b) {
     clearTimeout(clock);
     const q = items[S.i], ok = !!b && b.dataset.o === q.right;
-    S.sec += Math.min(timer || 600, (Date.now() - t0) / 1000); S.marks.push(ok); S.i++; save();
+    S.sec += Math.min(timer || 600, (Date.now() - t0) / 1000); S.marks.push(ok); S.i++; delete S.qt; save();
     document.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (x.dataset.o === q.right) x.classList.add('right') });
     $('#bar')?.classList.add('stop');
     if (ok) { FX.good(); FX.anim(b, 'pop') } else { FX.bad(); if (b) { b.classList.add('wrong'); FX.anim(b, 'shake') } }
@@ -179,7 +196,7 @@ function askFun(el, g) {
     ${[[3, '😍', 'حبيتها'], [2, '🙂', 'عادي'], [1, '😴', 'لا']].map(([v, e, t]) => `<button class="btn" data-v="${v}"><span aria-hidden="true">${e}</span> ${t}</button>`).join('')}</div>`;
   el.querySelectorAll('button').forEach(b => b.onclick = () => {
     track('rate', g, { v: +b.dataset.v }); flush().catch(() => {});
-    el.innerHTML = '<p class="fun-q">وصل رأيك، شكرًا.</p>';
+    el.innerHTML = '<p class="fun-q">وصل! تسلم 🙏</p>';
   });
 }
 // Short result to send to the family chat

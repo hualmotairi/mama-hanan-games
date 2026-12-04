@@ -12,7 +12,7 @@ Family game site (Arabic, RTL, phone first) for 7 players aged 17 to 54. Test ve
 
 ## Files
 - `logic.js` pure rules and stats (tested by `node tests/logic.test.js`); `core.js` offline queue, profiles, share and fun rating; `db.js` Firebase (module, resolves `dbReady`); one page per game.
-- `content.js` groups, emoji, flags, estimates, vote and who-said-it prompts (tested for repeats); `allowed.js` the 3000 most common 5-letter words plus the answers, accepted as guesses (FrequencyWords, CC BY-SA 4.0); owner wants only clear, modern words.
+- `content.js` groups, emoji, flags, estimates, vote and who-said-it prompts (tested for repeats); `allowed.js` guesses: the 3000 most common 5-letter words minus foreign names and «ال» words, plus Gulf everyday words, our game words and the answers (rebuilt by a script kept outside the repo) (FrequencyWords, CC BY-SA 4.0); owner wants only clear, modern words.
 - `fx.js` Web Audio sounds and the win celebration (canvas-confetti from jsDelivr); `match.js` shared two-phone game page (c4, ships, rps; dots and boxes keeps `duel.html`). Two-phone games all live under `duels/<id>` with `type`.
 - Family games write under `daily/<day>/vote|said/<name>` and `predict/<id>`.
 - `words.js` answers: `WORDS_KW` Kuwaiti and Gulf words (shown two days out of three, owner's preference) and `WORDS_EASY` modern everyday words. `WORDS_OLD` only keeps 2026-12-04 stable; delete after that day.
@@ -22,7 +22,7 @@ Family game site (Arabic, RTL, phone first) for 7 players aged 17 to 54. Test ve
 
 ## Rules decided with the owner (2026-12-03)
 - Fun first. Measure it: one-tap rating after each game, opened vs finished, quiz topics shown vs picked. Keep collecting; owner adjusts later.
-- League: a player's first result per game per day counts (each predicted match counts on its own). Word 6..1, sudoku 2/3/4/6, 1 per right answer in quiz, race, emoji, flags, estimate; groups 4 minus mistakes; target 3/2/1 by gap; matches (dots, c4, ships, rps) 4 win / 2 draw / 1 loss; vote 1; who said it 1 + right guesses up to 4; predict 3 exact / 1 right winner.
+- League: a player's first result per game per day counts (each predicted match counts on its own). Word 6..1, sudoku 2/3/4/6, 1 per right answer in quiz, race, emoji, flags, estimate; groups 4 minus mistakes; target 3/2/1 by gap; matches (dots, c4, ships, rps) 4 win / 2 draw / 1 loss; vote 1; who said it 1 + right guesses up to 3; predict 3 exact / 1 right winner.
 - Everyone gets the same daily word, sudoku and quiz topics rotate; head to head is two phones (no pass and play).
 - Every game ends with a short Wordle-style share text.
 - Players pick an emoji and a name colour; names show with both everywhere.

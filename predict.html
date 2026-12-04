@@ -6,13 +6,13 @@
 <title>توقّع النتيجة</title>
 <meta name="theme-color" content="#A3242B">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
 <script src="themes.js"></script>
 </head>
 <body>
-<main id="app"><p class="muted">جارِ التحميل…</p></main>
+<main id="app"><p class="muted">لحظة…</p></main>
 <script src="logic.js"></script>
 <script src="fx.js"></script>
 <script src="core.js"></script>
@@ -31,25 +31,36 @@ if (gamePage('predict')) {
   })().catch(e => { $('#app').innerHTML = `<p class="err">${esc(e.message)}</p>` });
   function card(m) {
     const started = Date.parse(m.kick) <= Date.now(), picks = m.picks || {}, mine = picks[me()];
-    const nums = (p, n, v) => `<input name="${n}" type="number" inputmode="numeric" min="0" max="30" required value="${v ?? ''}" aria-label="أهداف ${esc(p)}">`;
+    const over = Date.now() >= Date.parse(m.kick) + 105 * 6e4, fixable = m.final && m.finalBy === me() && m.endDay === L.today(); // a match runs about 105 minutes with the break
+    const nums = (p, n, v, k) => `<input name="${n}" data-k="${k}:${esc(m.id)}:${n}" type="number" inputmode="numeric" min="0" max="30" required value="${v ?? ''}" aria-label="أهداف ${esc(p)}">`;
     let body;
     if (m.final) body = `<p class="final">${esc(m.ta)} ${AR(m.final[0])} - ${AR(m.final[1])} ${esc(m.tb)}</p>
-      <ul class="facts">${Object.entries(picks).sort((a, b) => L.predictPts(b[1], m.final) - L.predictPts(a[1], m.final)).map(([n, p]) => `<li><span>${who(n)}</span><span>${AR(p[0])} - ${AR(p[1])} · ${pl(L.predictPts(p, m.final), 'نقطة', 'نقاط')}</span></li>`).join('') || '<li><span>ما أحد توقّع</span></li>'}</ul>`;
+      <ul class="facts">${Object.entries(picks).sort((a, b) => L.predictPts(b[1], m.final) - L.predictPts(a[1], m.final)).map(([n, p]) => `<li><span>${who(n)}</span><span>${AR(p[0])} - ${AR(p[1])} · ${pl(L.predictPts(p, m.final), 'نقطة', 'نقاط')}</span></li>`).join('') || '<li><span>ما أحد توقّع</span></li>'}</ul>
+      ${fixable ? `<form class="score-f" data-final="${esc(m.id)}"><span>غلطت؟</span>${nums(m.ta, 'x', m.final[0], 'f')}<b>-</b>${nums(m.tb, 'y', m.final[1], 'f')}<button class="btn">عدّل النتيجة</button></form>` : ''}`;
     else if (started) body = `<ul class="facts">${Object.entries(picks).map(([n, p]) => `<li><span>${who(n)}</span><span>${AR(p[0])} - ${AR(p[1])}</span></li>`).join('') || '<li><span>ما أحد توقّع</span></li>'}</ul>
-      <form class="score-f" data-final="${esc(m.id)}"><span>النتيجة النهائية:</span>${nums(m.ta, 'x')}<b>-</b>${nums(m.tb, 'y')}<button class="btn">ثبّتها</button></form>`;
-    else body = `<form class="score-f" data-pick="${esc(m.id)}"><span>${esc(m.ta)}</span>${nums(m.ta, 'x', mine?.[0])}<b>-</b>${nums(m.tb, 'y', mine?.[1])}<span>${esc(m.tb)}</span><button class="btn main">${mine ? 'عدّل' : 'توقّع'}</button></form>
+      ${over ? `<form class="score-f" data-final="${esc(m.id)}"><span>النتيجة النهائية:</span>${nums(m.ta, 'x', null, 'f')}<b>-</b>${nums(m.tb, 'y', null, 'f')}<button class="btn">ثبّتها</button></form>` : '<p class="muted">النتيجة النهائية تنكتب بعد ما تخلص المباراة (ساعة و45 دقيقة من البداية).</p>'}`;
+    else body = `<form class="score-f" data-pick="${esc(m.id)}"><span>${esc(m.ta)}</span>${nums(m.ta, 'x', mine?.[0], 'p')}<b>-</b>${nums(m.tb, 'y', mine?.[1], 'p')}<span>${esc(m.tb)}</span><button class="btn main">${mine ? 'عدّل' : 'توقّع'}</button></form>
       <p class="muted">توقّع ${ppl(Object.keys(picks).length)}. التوقعات تبين لما تبدأ المباراة.</p>`;
     return `<section class="match"><h2>${esc(m.ta)} ضد ${esc(m.tb)}</h2><p class="muted">${when(m.kick)}${m.final ? ' · خلصت' : started ? ' · بدأت' : ''}</p>${body}</section>`;
   }
+  // Live updates must not wipe what someone is typing: keep typed values, the open form and the focus
   function draw() {
+    const keep = [...document.querySelectorAll('#app input[data-k]')].filter(i => i.value !== i.defaultValue).map(i => [i.dataset.k, i.value]);
+    const addOpen = $('#app details')?.open, focus = document.activeElement?.dataset?.k;
+    paint();
+    keep.forEach(([k, v]) => { const i = document.querySelector(`[data-k="${CSS.escape(k)}"]`); if (i) i.value = v });
+    if (addOpen) $('#app details').open = true;
+    if (focus) document.querySelector(`[data-k="${CSS.escape(focus)}"]`)?.focus();
+  }
+  function paint() {
     const list = Object.values(M).sort((a, b) => !!a.final - !!b.final || (a.final ? b.kick.localeCompare(a.kick) : a.kick.localeCompare(b.kick))).slice(0, 12);
     $('#app').innerHTML = `<p>توقّع نتيجة المباريات قبل لا تبدأ. النتيجة بالضبط 3 نقاط، والفايز الصح أو التعادل نقطة. أي أحد يقدر يضيف مباراة، ويكتب نتيجتها بعد ما تخلص.</p>
-      ${list.map(card).join('') || '<p class="msg">ما في مباريات للحين. أضف وحدة تحت.</p>'}
-      <details class="how" ${list.length ? '' : 'open'}><summary>أضف مباراة</summary>
-        <form id="add" class="setup"><label for="ta">الفريق الأول</label><input id="ta" required maxlength="30">
-        <label for="tb">الفريق الثاني</label><input id="tb" required maxlength="30">
-        <label for="kk">متى تبدأ؟</label><input id="kk" type="datetime-local" required>
-        <button class="btn main wide">أضف</button></form></details>`;
+      ${list.map(card).join('') || '<p class="msg">ما في مباريات للحين. ضيف وحدة تحت.</p>'}
+      <details class="how" ${list.length ? '' : 'open'}><summary>ضيف مباراة</summary>
+        <form id="add" class="setup"><label for="ta">الفريق الأول</label><input id="ta" data-k="a:ta" required maxlength="30">
+        <label for="tb">الفريق الثاني</label><input id="tb" data-k="a:tb" required maxlength="30">
+        <label for="kk">متى تبدأ؟ (بتوقيت تلفونك)</label><input id="kk" data-k="a:kk" type="datetime-local" required>
+        <button class="btn main wide">ضيف</button></form></details>`;
     $('#add').onsubmit = async e => {
       e.preventDefault();
       const id = Date.now().toString(36), kick = new Date($('#kk').value).toISOString();
@@ -67,9 +78,9 @@ if (gamePage('predict')) {
     document.querySelectorAll('[data-final]').forEach(f => f.onsubmit = async e => {
       e.preventDefault();
       const m = M[f.dataset.final], p = pair(f, 'x', 'y');
-      if (!okScore(p) || !confirm(`النتيجة النهائية ${m.ta} ${p[0]} - ${p[1]} ${m.tb}؟ ما تقدر تغيرها بعدين.`)) return;
+      if (!okScore(p) || !confirm(`النتيجة النهائية ${m.ta} ${p[0]} - ${p[1]} ${m.tb}؟ تقدر تعدلها اليوم بس.`)) return;
       const at = new Date().toISOString();
-      try { await db.tx('predict/' + m.id, cur => cur && !cur.final ? { ...cur, final: p, endDay: L.today(), endAt: at } : undefined) } catch { return alert('ما انحفظت. تأكد من النت.') }
+      try { await db.tx('predict/' + m.id, cur => cur && (!cur.final || (cur.finalBy === me() && cur.endDay === L.today())) ? { ...cur, final: p, finalBy: me(), endDay: L.today(), endAt: at } : undefined) } catch { return alert('ما انحفظت. تأكد من النت.') }
       if ((m.picks || {})[me()]) { const pts = L.predictPts(m.picks[me()], p); pts ? FX.celebrate(pts === 3 ? 'بالضبط! 🎯' : 'توقعك صح! ⚽', pl(pts, 'نقطة', 'نقاط')) : FX.lose() }
     });
   }

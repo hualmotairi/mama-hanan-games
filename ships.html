@@ -6,13 +6,13 @@
 <title>حرب السفن</title>
 <meta name="theme-color" content="#A3242B">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
 <script src="themes.js"></script>
 </head>
 <body>
-<main id="app"><p class="muted">جارِ التحميل…</p></main>
+<main id="app"><p class="muted">لحظة…</p></main>
 <script src="logic.js"></script>
 <script src="match.js"></script>
 <script src="fx.js"></script>
@@ -26,7 +26,7 @@ if (gamePage('ships')) {
   function sea(D, owner, shooter, live) {
     const ships = fleetOf(D, owner), shots = shotsBy(D, shooter), mine = owner === me(), cells = ships.flat();
     const shipAt = i => ships.find(s => s.includes(i));
-    return `<div class="sea${live ? ' live' : ''}" role="grid" aria-label="${mine ? 'بحرك' : 'بحر خصمك'}">${[...Array(N * N)].map((_, i) => {
+    return `<div class="sea${live ? ' live' : ''}" role="group" aria-label="${mine ? 'بحرك' : 'بحر خصمك'}">${[...Array(N * N)].map((_, i) => {
       const shot = shots.includes(i), hit = shot && cells.includes(i), down = hit && L.sunk(shipAt(i), shots);
       const cls = [mine && cells.includes(i) ? 'ship' : '', shot ? (hit ? 'hit' : 'miss') : '', down ? 'down' : '', i === D.lastS && shooter === D.lastBy ? 'last' : ''].join(' ');
       return `<button data-s="${i}" class="${cls}" aria-label="صف ${(i / N | 0) + 1} عمود ${i % N + 1}${shot ? (hit ? ': صابت' : ': طاشت') : ''}" ${live && !shot ? '' : 'disabled'}>${shot ? (hit ? '💥' : '·') : ''}</button>`;
@@ -36,9 +36,9 @@ if (gamePage('ships')) {
     g: 'ships', icon: '🚢', intro: 'كل واحد عنده 4 سفن مخبّاة في بحر 6×6. اضرب مربع في بحر خصمك، وإذا صبت تضرب مرة ثانية. اللي يغرّق كل سفن الثاني أول يفوز.',
     start: nid => ({ fa: L.fleet(nid + 'a'), fb: L.fleet(nid + 'b') }),
     score: D => [sunk(D, D.a), sunk(D, D.b)],
-    status: (D, mine) => mine ? 'دورك: اضرب مربع في بحر خصمك' : `دور ${esc(foe(D, me()))} يضرب`,
+    status: (D, mine) => mine ? 'دورك: اضرب مربع في بحر خصمك' : `الدور عند ${esc(foe(D, me()))}`,
     view: (D, mine) => `<h2>بحر ${esc(foe(D, me()))}</h2>${sea(D, foe(D, me()), me(), mine)}
-      <h2>بحرك</h2>${sea(D, me(), foe(D, me()), false)}<p class="muted">الرقم جنب الاسم: كم سفينة غرّق.</p>`,
+      <h2>بحرك</h2>${sea(D, me(), foe(D, me()), false)}<p class="muted">الرقم جنب الاسم: كم سفينة غرّقوا.</p>`,
     bind: act => { document.querySelector('.sea.live')?.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b && !b.disabled) act(+b.dataset.s) }) },
     move(d, cell, p) {
       if (d.turn !== p) return false;
