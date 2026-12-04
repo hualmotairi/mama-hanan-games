@@ -90,10 +90,10 @@ a.btn { text-decoration: none; color: inherit }
 .tile.s2 { background: var(--indigo); border-color: var(--indigo); color: #fff }
 .tile.s1 { background: var(--camel); border-color: var(--camel); color: var(--night) }
 .tile.s0 { background: var(--stone); border-color: var(--stone); color: #fff }
-.kb { display: grid; gap: 6px; margin-top: 14px; user-select: none }
+.kb { display: grid; gap: 6px; margin-top: 14px; user-select: none; direction: ltr } /* same left-to-right key order as the phone keyboard */
 .kb .r { display: flex; gap: 4px; justify-content: center }
 .kb button { flex: 1; min-width: 0; height: 54px; border: 0; border-radius: 6px; background: var(--line); font-weight: 600; font-size: 1.15rem; padding: 0 }
-.kb button.wide { flex: 1.6; font-size: .9rem }
+.kb .enter { flex: 0 0 45%; margin-inline-start: auto; background: var(--sadu); color: #fff; font-size: 1rem }
 .kb .s2 { background: var(--indigo); color: #fff } .kb .s1 { background: var(--camel) } .kb .s0 { background: var(--stone); color: #fff }
 .legend { display: flex; gap: 14px; justify-content: center; font-size: .82rem; color: var(--soft); margin: 4px 0 }
 .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-inline-end: 4px }

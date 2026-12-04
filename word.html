@@ -27,7 +27,8 @@ if (gamePage('word')) {
   const saved = JSON.parse(LS(key) || 'null') || { guesses: [], start: Date.now() };
   if (!saved.guesses.length && !doneToday('word')) track('open', 'word');
   let cur = '', over = false;
-  const ROWS = ['ضصثقفغعهخحج', 'شسيبلاتنمكط', 'ذرةوزظد'], LETTERS = new Set(ROWS.join(''));
+  // iPhone Arabic keyboard, rows read left to right as on the phone (owner's screenshot, 2026-12-04)
+  const ROWS = ['ضصقفغعهخحج', 'شسيبلاتنمك', 'ظطذدزروةث'], LETTERS = new Set(ROWS.join(''));
   const save = () => LSset(key, JSON.stringify(saved));
 
   function draw() {
@@ -41,7 +42,8 @@ if (gamePage('word')) {
       }).join('')}</div>`;
     }).join('');
     const best = {}; saved.guesses.forEach((g, r) => [...g].forEach((c, i) => best[c] = Math.max(best[c] ?? -1, marks[r][i])));
-    $('#kb').innerHTML = over ? '' : ROWS.map((row, i) => `<div class="r">${i === 2 ? '<button class="wide" data-k="enter">إدخال</button>' : ''}${[...row].map(c => `<button data-k="${c}" class="${best[c] != null ? 's' + best[c] : ''}">${c}</button>`).join('')}${i === 2 ? '<button class="wide" data-k="del" aria-label="مسح حرف">⌫</button>' : ''}</div>`).join('');
+    $('#kb').innerHTML = over ? '' : ROWS.map((row, i) => `<div class="r">${[...row].map(c => `<button data-k="${c}" class="${best[c] != null ? 's' + best[c] : ''}">${c}</button>`).join('')}${i === 2 ? '<button data-k="del" aria-label="مسح حرف">⌫</button>' : ''}</div>`).join('')
+      + '<div class="r"><button class="enter" data-k="enter">إدخال</button></div>';
   }
   function press(k) {
     if (over) return;
