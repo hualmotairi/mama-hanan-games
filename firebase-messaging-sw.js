@@ -9,16 +9,20 @@ firebase.initializeApp({
 });
 firebase.messaging();
 
-// Network first, so a new version shows at once; the saved copy is only for when there is no network
-const KEEP = 'site-v1';
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+// Online, the browser loads pages itself: on iPhones a service worker in the way made every page about 1 s slower (measured 2026-12-04).
+// The copy below is only for opening the Home Screen app without a signal. It is refreshed in the background once each time this worker starts.
+const KEEP = 'site-v2';
+const FILES = `index.html allowed.js c4.html content.js core.js db.js duel.html emoji.html estimate.html flags.html fx.js groups.html icon.png logic.js
+  manifest.webmanifest match.js memory.html merge.html predict.html questions.js quiz.html race.html rps.html scramble.html search.html ships.html
+  style.css sudoku.html target.html themes.js vote.html whosaid.html word.html words.js`.split(/\s+/)
+  .concat(['app', 'auth', 'database'].map(m => `https://www.gstatic.com/firebasejs/13.4.0/firebase-${m}.js`));
+let fresh = null;
+const refresh = () => fresh ||= caches.open(KEEP).then(c => c.addAll(FILES)).catch(() => { fresh = null });
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(refresh()) });
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== KEEP).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url);
-  const ours = u.origin === location.origin || u.host === 'fonts.googleapis.com' || u.host === 'fonts.gstatic.com' || (u.host === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/'));
-  if (e.request.method !== 'GET' || !ours) return;
-  e.respondWith(fetch(e.request).then(res => {
-    if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(KEEP).then(c => c.put(e.request, copy)) }
-    return res;
-  }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(hit => hit || caches.match('./index.html'))));
+  if (e.request.method !== 'GET') return;
+  if (navigator.onLine) { if (e.request.mode === 'navigate') e.waitUntil(refresh()); return } // no respondWith: the browser's own fast path
+  e.respondWith(fetch(e.request).catch(() => caches.match(e.request, { ignoreSearch: true })
+    .then(hit => hit || (e.request.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
 });
