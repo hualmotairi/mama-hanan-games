@@ -70,7 +70,7 @@ function vProfile(name, err) {
     <p id="pv" class="preview" aria-live="polite"></p>
     <h2 id="ah">صورتك</h2>
     <div class="tabs" role="group" aria-labelledby="ah">${AV_STYLES.map(([k, l]) => `<button type="button" data-s="${k}">${l}</button>`).join('')}</div>
-    <div class="avs" id="avs"><p class="muted">جارِ تجهيز الصور…</p></div>
+    <div class="avs" id="avs"><p class="muted">لحظة، نجهّز الصور…</p></div>
     <p class="row"><button type="button" class="btn" id="more">صور ثانية</button><button type="button" class="btn" id="noav">بدون صورة</button></p>
     <h2 id="eh">رمزك في رسائل المشاركة</h2><div class="emo" role="group" aria-labelledby="eh">${EMOJIS.map(x => `<button type="button" data-e="${x}" aria-label="${x}">${x}</button>`).join('')}</div>
     <h2 id="ch">لون اسمك</h2><div class="cols" role="group" aria-labelledby="ch">${COLORS.map((x, i) => `<button type="button" data-c="${x}" style="background:${x}" aria-label="لون ${AR(i + 1)}"></button>`).join('')}</div>
@@ -142,7 +142,7 @@ function vHome() {
   const state = g => {
     if (MATCHES.includes(g)) return turnIn(g).length ? `<span class="state turn">دورك في ${AR(turnIn(g).length)}</span>` : going(g).length ? `<span class="state">${AR(going(g).length)} جارية</span>` : '';
     if (g === 'predict') { const open = preds.filter(m => !m.final && Date.parse(m.kick) > Date.now()), todo = open.filter(m => !(m.picks || {})[my]).length;
-      return todo ? `<span class="state turn">${pl(todo, 'مباراة', 'مباريات')} تنطرك</span>` : open.length ? '<span class="state done">توقعت الكل</span>' : '' }
+      return todo ? `<span class="state turn">${pl(todo, 'مباراة', 'مباريات')} تنتظرك</span>` : open.length ? '<span class="state done">توقعت الكل</span>' : '' }
     const e = todayMine[g] || doneToday(g);
     return e ? `<span class="state done">خلصتها: ${pl(e.pts, 'نقطة', 'نقاط')}</span>` : started().includes(g) ? '<span class="state turn">كمّلها</span>' : '<span class="state">ما لعبتها</span>';
   };
@@ -220,7 +220,7 @@ function vHome() {
   if (LS('mh_tour') !== TOUR_V) tour(0); // everyone sees the tour once, and again when there's something new
   $('#pon')?.addEventListener('click', turnOnPush);
   $('#swap').onclick = () => { LSset('mh_player', null); vPick() };
-  $('#out').onclick = () => { if (confirm('بينمسح رمز العائلة من هذا الجهاز، وبتحتاج تدخله مرة ثانية.')) { LSset('mh_code', null); location.reload() } };
+  $('#out').onclick = () => { if (confirm('بنمسح رمز العائلة من هذا الجهاز، وبتحتاج تدخله مرة ثانية.')) { LSset('mh_code', null); location.reload() } };
 }
 
 async function turnOnPush() {

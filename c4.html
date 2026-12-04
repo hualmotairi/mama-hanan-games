@@ -21,7 +21,7 @@
 if (gamePage('c4')) {
   const cellsOf = D => [...D.cells].map(x => x === '.' ? '' : x), mark = (D, p) => p === D.a ? '🔴' : '🟡';
   matchPage({
-    g: 'c4', icon: '🔴🟡', intro: 'نزّل قطعة في أي عمود، وأول واحد يصف 4 قطع ورا بعض بالطول أو بالعرض أو بالميل يفوز.',
+    g: 'c4', icon: '🔴🟡', intro: 'نزّل قطعة في أي عمود، وأول واحد يصف 4 قطع ورا بعض بالطول أو بالعرض أو بالمايل يفوز.',
     start: () => ({ cells: '.'.repeat(42) }),
     score: () => null,
     status: (D, mine) => mine ? `دورك: اضغط على عمود (قطعك ${mark(D, me())})` : `دور ${esc(D.a === me() ? D.b : D.a)} (${mark(D, D.turn)})`,

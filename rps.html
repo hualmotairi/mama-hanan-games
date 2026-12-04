@@ -26,7 +26,7 @@ if (gamePage('rps')) {
     g: 'rps', icon: '✊✋✌️', intro: 'كل جولة تختار حجر أو ورقة أو مقص، واختيارك ما يبين لين يختار خصمك. أول واحد يفوز بـ 3 جولات يفوز.',
     start: () => ({ turn: '*' }),
     score: D => { const s = L.rpsScore(D.rounds || []); return [s.a, s.b] },
-    status: (D, mine) => D[myKey(D)] ? `اخترت ${E[D[myKey(D)]]}. ننطر اختيار ${esc(them(D))}.` : 'اختار: حجر، ورقة، مقص',
+    status: (D, mine) => D[myKey(D)] ? `اخترت ${E[D[myKey(D)]]}. ننتظر اختيار ${esc(them(D))}.` : 'اختار: حجر، ورقة، مقص',
     view(D, mine) {
       const last = (D.rounds || []).at(-1), n = (D.rounds || []).length;
       const res = last && (last[0] === last[1] ? 'تعادل' : L.RPS[last[0]] === last[1] ? `الجولة لـ ${esc(D.a)}` : `الجولة لـ ${esc(D.b)}`);

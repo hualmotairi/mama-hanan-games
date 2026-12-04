@@ -29,7 +29,7 @@ if (gamePage('merge')) {
   $('#app').innerHTML = `<p class="timer"><span id="sc"></span> · <span id="tm"></span></p>
     <details class="how" ${S.moves ? '' : 'open'}><summary>طريقة اللعب</summary>
       <p>اسحب على اللوحة بإصبعك، أو اضغط الأسهم تحت. كل المربعات تتحرك مع بعض لنفس الجهة.</p>
-      <p>إذا تلاقى رقمين نفس بعض يصيرون رقم واحد: 2 و 2 تصير 4، و 4 و 4 تصير 8، وهكذا.</p>
+      <p>إذا اجتمع رقمين نفس بعض يصيرون رقم واحد: 2 و 2 تصير 4، و 4 و 4 تصير 8، وهكذا.</p>
       <p>بعد كل حركة يطلع رقم جديد. حاول توصل لأكبر رقم قبل لا تترس اللوحة. 256 بنقطتين، 512 بثلاث، 1024 بأربع.</p></details>
     <div class="mrg" id="mrg" role="img"></div><p class="sr" id="say" aria-live="polite"></p>
     <div class="arrows" id="arr"><button class="btn" data-d="0" aria-label="يسار">←</button><button class="btn" data-d="2" aria-label="فوق">↑</button><button class="btn" data-d="3" aria-label="تحت">↓</button><button class="btn" data-d="1" aria-label="يمين">→</button></div>

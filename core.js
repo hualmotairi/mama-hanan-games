@@ -256,6 +256,6 @@ function askFun(el, g, end = true) {
 async function shareText(text, btn) {
   try {
     if (navigator.share) await navigator.share({ text });
-    else { await navigator.clipboard.writeText(text); if (btn) { btn.textContent = 'انتسخت، الصقها في القروب'; setTimeout(() => btn.textContent = 'شارك النتيجة', 2500) } }
+    else { await navigator.clipboard.writeText(text); if (btn) { btn.textContent = 'نسخناها، الصقها في القروب'; setTimeout(() => btn.textContent = 'شارك النتيجة', 2500) } }
   } catch {}
 }
