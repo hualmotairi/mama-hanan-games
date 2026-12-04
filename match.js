@@ -16,9 +16,11 @@ function matchPage(R) {
 
   async function vList() {
     if (!cfg.code) { $('#app').innerHTML = '<p>هذا التلفون مو مربوط. افتح الصفحة الرئيسية أول.</p>'; return }
-    const db = await dbReady, [family, recent] = await Promise.all([db.get('family'), db.recentDuels()]);
+    await fastDraw('mh_going:' + cfg.code + ':' + me(), myGoing, drawList);
+  }
+  function drawList({ family, going: all }) {
     setFam(family || FAM);
-    const going = recent.filter(d => d.type === g && !d.done && (d.a === me() || d.b === me())).sort((x, y) => myTurn(y) - myTurn(x));
+    const going = all.filter(d => d.type === g).sort((x, y) => myTurn(y) - myTurn(x));
     const rivals = FAM.filter(p => p.n !== me());
     $('#app').innerHTML = `<p>${R.intro} كل واحد يلعب من تلفونه، وفي أي وقت.</p>
       ${going.length ? `<h2>المواجهات الجارية</h2><div class="opts">${going.map(d => {
@@ -39,7 +41,10 @@ function matchPage(R) {
 
   async function watch() {
     clearNotes(tag());
+    const KD = 'mh_duel:' + id, last = JSON.parse(LS(KD) || 'null');
+    if (last) { D = last; draw() } // the phone's last copy first, so the board shows at once
     (await dbReady).watchDuel(id, d => {
+      LSset(KD, d && !d.done ? JSON.stringify(d) : null);
       if (!d) { $('#app').innerHTML = `<p>ما لقينا هذي المواجهة.</p><a class="btn" href="${g}.html">المواجهات</a>`; return }
       const old = D; D = d; draw();
       if (!old) return;
@@ -62,7 +67,7 @@ function matchPage(R) {
       after.innerHTML = `<p class="row"><button class="btn main" id="sh">شارك النتيجة</button><button class="btn" id="re">مواجهة ثانية</button><a class="btn" href="./">الرئيسية</a></p><div id="fun"></div>`;
       $('#sh').onclick = () => shareText(text, $('#sh'));
       $('#re').onclick = () => create(other());
-      if (!LS('mh_rated:' + id)) { askFun($('#fun'), g); $('#fun').addEventListener('click', () => LSset('mh_rated:' + id, 1), { once: true }) }
+      askFun($('#fun'), g);
     } else if (!mine) {
       after.innerHTML = `<p><button class="btn wide" id="nudge">نبّه ${esc(other())}</button></p>`;
       $('#nudge').onclick = () => shareText(`دورك يا ${other()} في ${GAMES[g]} ${R.icon}\n${link()}`, $('#nudge'));

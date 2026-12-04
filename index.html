@@ -2,13 +2,13 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ألعاب بيت أمي حنان</title>
 <meta name="theme-color" content="#A3242B">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script src="themes.js"></script>
 </head>
 <body>
@@ -143,7 +143,7 @@ function vHome() {
     if (g === 'predict') { const open = preds.filter(m => !m.final && Date.parse(m.kick) > Date.now()), todo = open.filter(m => !(m.picks || {})[my]).length;
       return todo ? `<span class="state turn">${pl(todo, 'مباراة', 'مباريات')} تنطرك</span>` : open.length ? '<span class="state done">توقعت الكل</span>' : '' }
     const e = todayMine[g] || doneToday(g);
-    return e ? `<span class="state done">خلصتها: ${pl(e.pts, 'نقطة', 'نقاط')}</span>` : '<span class="state">ما لعبتها</span>';
+    return e ? `<span class="state done">خلصتها: ${pl(e.pts, 'نقطة', 'نقاط')}</span>` : started().includes(g) ? '<span class="state turn">كمّلها</span>' : '<span class="state">ما لعبتها</span>';
   };
   const row = (g, glyph, desc) => `<li><a href="${g}.html"><span class="glyph" aria-hidden="true">${glyph}</span><span><b>${GAMES[g]}</b><small>${desc}</small></span>${state(g)}</a></li>`;
 
@@ -154,6 +154,7 @@ function vHome() {
 
   $('#app').innerHTML = `
     ${pending && cfg.code ? `<p class="note">في ${pl(pending, 'نتيجة', 'نتايج')} على هالتلفون ما وصلت للحين. بنرسلها أول ما يرجع النت.</p>` : ''}
+    ${started().filter(g => !doneToday(g)).length ? `<p class="note">عندك ألعاب ما خلصتها: ${started().filter(g => !doneToday(g)).map(g => `<a href="${g}.html">${GAMES[g]}</a>`).join('، ')}. تكمّل من وين ما وقفت، والوقت ما يمشي وأنت برا اللعبة.</p>` : ''}
     <h2>ألعاب اليوم</h2>
     <ul class="games">
       ${row('word', 'ك', 'خمّن الكلمة في 6 محاولات. نفس الكلمة للكل، وأحياناً تكون كلمة كويتية.')}
@@ -333,7 +334,8 @@ function facts(all, week) {
 function insights(plays) {
   const out = [], face = v => v >= 2.5 ? '😍' : v >= 1.75 ? '🙂' : '😴';
   for (const g of Object.keys(GAMES)) {
-    const rates = events.filter(e => e.t === 'rate' && e.g === g), opens = events.filter(e => e.t === 'open' && e.g === g).length;
+    // each player's last rating per day counts
+    const rates = Object.values(Object.fromEntries(events.filter(e => e.t === 'rate' && e.g === g).sort((x, y) => x.at < y.at ? -1 : 1).map(e => [e.by + e.day, e]))), opens = events.filter(e => e.t === 'open' && e.g === g).length;
     const mine = duels.filter(d => typeOf(d) === g), match = MATCHES.includes(g);
     const done = match ? mine.filter(d => d.done).length : plays.filter(e => e.g === g).length;
     const started = match ? mine.length : opens;

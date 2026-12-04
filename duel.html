@@ -2,13 +2,13 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>المربعات</title>
 <meta name="theme-color" content="#A3242B">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script src="themes.js"></script>
 </head>
 <body>
@@ -28,10 +28,11 @@ if (gamePage('duel')) {
   /* ---------- no game open: start one, or continue ---------- */
   async function vList() {
     if (!cfg.code) { $('#app').innerHTML = '<p>هذا التلفون مو مربوط. افتح الصفحة الرئيسية أول.</p>'; return }
-    const db = await dbReady, [family, recent] = await Promise.all([db.get('family'), db.recentDuels()]);
+    await fastDraw('mh_going:' + cfg.code + ':' + me(), myGoing, drawList);
+  }
+  function drawList({ family, going: all }) {
     setFam(family || FAM); // new players may have joined since the home page was opened
-    const mine = recent.filter(d => typeOf(d) === 'duel' && (d.a === me() || d.b === me()));
-    const going = mine.filter(d => !d.done).sort((x, y) => (y.turn === me()) - (x.turn === me()));
+    const going = all.filter(d => typeOf(d) === 'duel').sort((x, y) => (y.turn === me()) - (x.turn === me()));
     const rivals = FAM.filter(p => p.n !== me());
     $('#app').innerHTML = `<p>صفّوا خطوط بين النقاط. اللي يسكّر مربع ياخذه ويلعب مرة ثانية. كل واحد يلعب من تلفونه، وفي أي وقت.</p>
       ${going.length ? `<h2>المواجهات الجارية</h2><div class="opts">${going.map(d => {
@@ -56,7 +57,10 @@ if (gamePage('duel')) {
   // Live: the board redraws the moment either phone moves
   async function watch() {
     clearNotes('duel-' + id);
+    const KD = 'mh_duel:' + id, last = JSON.parse(LS(KD) || 'null');
+    if (last) { D = last; draw() } // the phone's last copy first, so the board shows at once
     (await dbReady).watchDuel(id, d => {
+      LSset(KD, d && !d.done ? JSON.stringify(d) : null);
       if (!d) { $('#app').innerHTML = '<p>ما لقينا هذي المواجهة.</p><a class="btn" href="duel.html">المواجهات</a>'; return }
       const flipped = D && D.turn !== me() && d.turn === me() && !d.done, ended = D && !D.done && d.done;
       const gotBox = D && Object.keys(d.boxes).length > Object.keys(D.boxes).length, moved = D && d.last !== D.last;
@@ -94,7 +98,7 @@ if (gamePage('duel')) {
       after.innerHTML = `<p class="row"><button class="btn main" id="sh">شارك النتيجة</button><button class="btn" id="re">مواجهة ثانية</button><a class="btn" href="./">الدوري</a></p><div id="fun"></div>`;
       $('#sh').onclick = () => shareText(text, $('#sh'));
       $('#re').onclick = () => create(other(), L.dbSize(D));
-      if (!LS('mh_rated:' + id)) { askFun($('#fun'), 'duel'); $('#fun').addEventListener('click', () => LSset('mh_rated:' + id, 1), { once: true }) }
+      askFun($('#fun'), 'duel');
     } else if (!mine) {
       after.innerHTML = `<p><button class="btn wide" id="nudge">نبّه ${esc(other())}</button></p>`;
       $('#nudge').onclick = () => shareText(`دورك يا ${other()} في المربعات ▦\n${link()}`, $('#nudge'));

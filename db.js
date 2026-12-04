@@ -14,6 +14,9 @@ const app = initializeApp({
 });
 const VAPID = 'BIxbYLNgeZX29lu2xC_jvYWFrvfHZcyuKiP95-Q41CiQEaT69nwyJbCpiEEORZ3Qw55SY4pVVikKSKkTfuvYzpI'; // public half of the push key
 // initializeAuth without a popup resolver skips the 40 KB sign-in frame that anonymous sign-in never uses; same storage as before, so phones keep their sign-in
+// Firebase marks the live connection as failed until it has been open 30 s. Leaving a page sooner (we do all the time) made the next page
+// start in slow long-polling mode, about 2 s more per page. Clear the mark so every page tries the live connection first.
+try { localStorage.removeItem('firebase:previous_websocket_failure') } catch {}
 const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] }), db = getDatabase(app);
 // No network at first: keep trying when it comes back instead of leaving the page stuck on an error
 const signedIn = new Promise(ok => {

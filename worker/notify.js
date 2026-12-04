@@ -44,7 +44,8 @@ export default {
     for (const [k, token] of Object.entries(tokens)) {
       const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
         method: 'POST', headers: { ...auth, 'content-type': 'application/json' },
-        body: JSON.stringify({ message: { token, notification: { title: String(title || '').slice(0, 80), body: String(body || '').slice(0, 200) }, webpush: { fcm_options: { link }, notification: typeof tag === 'string' && tag ? { tag: tag.slice(0, 60), renotify: true } : {} } } })
+        // data only: the site's service worker shows it, after closing the older note with the same tag (iPhones don't replace by tag)
+        body: JSON.stringify({ message: { token, data: { title: String(title || '').slice(0, 80), body: String(body || '').slice(0, 200), link, tag: typeof tag === 'string' ? tag.slice(0, 60) : '' }, webpush: { headers: { Urgency: 'high' } } } })
       });
       if (r.ok) sent++;
       else if (r.status === 404) await fetch(`${path}/${encodeURIComponent(k)}.json`, { method: 'DELETE', headers: auth }); // phone unsubscribed or app removed

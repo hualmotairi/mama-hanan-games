@@ -2,13 +2,13 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>كلمة اليوم</title>
 <meta name="theme-color" content="#A3242B">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script src="themes.js"></script>
 </head>
 <body>
@@ -77,7 +77,7 @@ if (gamePage('word')) {
     const text = `كلمة اليوم ${win ? AR(n) : '✗'}/6\n${rows}\n${SITE}`;
     $('#after').innerHTML = `<p class="row"><button class="btn main" id="sh">شارك النتيجة</button><a class="btn" href="./">الدوري</a></p><div id="fun"></div>`;
     $('#sh').onclick = () => shareText(text, $('#sh'));
-    if (!replay) askFun($('#fun'), 'word');
+    askFun($('#fun'), 'word');
   }
   $('#kb').onclick = e => { const b = e.target.closest('[data-k]'); if (b) press(b.dataset.k) };
   addEventListener('keydown', e => {

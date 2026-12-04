@@ -18,10 +18,10 @@ button { font: inherit; color: inherit; cursor: pointer }
 .muted { color: var(--soft); font-size: .9rem }
 
 /* header and the woven band */
-.top { background: var(--sadu); color: #fff; padding: 22px 18px 18px; text-align: center }
+.top { background: var(--sadu); color: #fff; padding: calc(22px + env(safe-area-inset-top)) 18px 18px; text-align: center }
 .top h1 { font: 700 2.3rem/1.15 var(--kufi); margin: 0 }
 .top p { margin: 6px 0 0; font-size: 1.05rem }
-.top.small { display: flex; align-items: center; gap: 10px; padding: 12px 14px; text-align: start }
+.top.small { display: flex; align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 14px 12px; text-align: start }
 .top.small h1 { font-size: 1.5rem; flex: 1; text-align: center }
 .top .back, .top .who { color: #fff; font-size: .95rem; min-width: 5.5rem; text-decoration: none }
 .top .back { display: inline-flex; align-items: center; min-height: 44px }
@@ -76,6 +76,11 @@ a.btn { text-decoration: none; color: inherit }
 
 /* fun question */
 .fun-q { text-align: center; font-weight: 600; margin: 22px 0 8px }
+.rate-card { background: var(--camel-l); border-radius: 14px; padding: 4px 14px 2px; margin: 8px 0 14px; text-align: center }
+.rate-card .fun-q { margin-top: 12px; font-size: 1.15rem }
+.rate-mid { max-width: 34rem; margin: 0 auto; padding: 0 16px 32px; text-align: center; font-size: .9rem }
+.rate-mid .fun-q { font-weight: 400; margin-top: 0 }
+.fun .btn[aria-pressed=true] { background: var(--sadu); border-color: var(--sadu); color: #fff }
 .fun { display: flex; gap: 8px; justify-content: center }
 .fun .btn { flex: 1; max-width: 9rem }
 
@@ -228,7 +233,7 @@ summary::-webkit-details-marker { display: none }
 
 /* ---------- sound button, popups, celebration ---------- */
 .top .snd { background: none; border: 0; color: #fff; font-size: 1.3rem; min-width: 44px; min-height: 44px; padding: 0 }
-.toast { position: fixed; top: 10px; inset-inline: 10px; z-index: 20; display: block; max-width: 30rem; margin: 0 auto; padding: 14px 16px; border-radius: 12px;
+.toast { position: fixed; top: calc(10px + env(safe-area-inset-top)); inset-inline: 10px; z-index: 20; display: block; max-width: 30rem; margin: 0 auto; padding: 14px 16px; border-radius: 12px;
   background: var(--night); color: var(--wool); text-decoration: none; box-shadow: 0 6px 24px #0005; animation: drop .35s ease-out }
 .toast.out, .party.out { opacity: 0; transition: opacity .5s }
 .party { position: fixed; inset: 0; z-index: 15; display: grid; place-items: center; pointer-events: auto; background: #0004 }

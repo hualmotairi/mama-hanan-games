@@ -66,7 +66,11 @@ async function doFlush() {
 }
 const doneKey = g => `mh_done:${me()}:${g}:${PAGE_DAY}`;
 const doneToday = g => JSON.parse(LS(doneKey(g)) || 'null');
+// Solo games opened today and not finished yet: the home page lists them, and each game keeps its own progress on this phone
+const startedKey = () => `mh_started:${me()}:${L.today()}`, started = () => JSON.parse(LS(startedKey()) || '[]');
+const markStarted = (g, on) => LSset(startedKey(), JSON.stringify(started().filter(x => x !== g).concat(on ? [g] : [])));
 function finish(g, result) {
+  markStarted(g, false);
   const first = !doneToday(g);
   const e = track('play', g, result);
   if (first) LSset(doneKey(g), JSON.stringify(e));
@@ -94,6 +98,8 @@ function gamePage(g) {
     <h1>${GAMES[g]}</h1><button class="snd" id="snd" aria-pressed="${FX.on}" aria-label="الصوت">${FX.on ? '🔊' : '🔇'}</button><span class="who">${face(prof(me()))} ${esc(me())}</span></header><div class="band" aria-hidden="true"></div>`);
   $('#snd').onclick = () => { const on = FX.toggle(); $('#snd').textContent = on ? '🔊' : '🔇'; $('#snd').setAttribute('aria-pressed', on) };
   flush().catch(() => {});
+  const rm = document.createElement('aside'); rm.id = 'ratemid'; document.querySelector('main').after(rm); askFun(rm, g, false);
+  if (!doneToday(g) && !MATCHES.includes(g) && !['duel', 'predict', 'vote', 'whosaid'].includes(g)) markStarted(g, true);
   watchTurns(g);
   if (!navigator.onLine) setTimeout(offlineNote, 500);
   return true;
@@ -108,9 +114,20 @@ function toast(html, href) {
   document.body.append(el); FX.pop();
   setTimeout(() => el.classList.add('out'), 6000); setTimeout(() => el.remove(), 6600);
 }
+// Draws the phone's last copy at once, then the fresh one when Firebase answers (a new page needs about 2 s to reach it)
+async function fastDraw(key, load, draw) {
+  const old = JSON.parse(LS(key) || 'null');
+  if (old) draw(old);
+  const v = await load();
+  LSset(key, JSON.stringify(v)); draw(v);
+}
+const myGoing = async () => {
+  const db = await dbReady, [family, recent] = await Promise.all([db.get('family'), db.recentDuels()]);
+  return { family, going: recent.filter(d => !d.done && (d.a === me() || d.b === me())) };
+};
 let turnsSeen = null, watching = false;
 async function watchTurns(page) {
-  if (!cfg.code || !me() || watching) return;
+  if (!cfg.code || !me() || watching || LS('mh_push:' + me())) return; // with notifications on, the phone shows the turn itself
   watching = true;
   const here = new URLSearchParams(location.search).get('id');
   (await dbReady).watchRecentDuels(21, all => { // only matches from the last 3 weeks, so this stays small
@@ -128,7 +145,20 @@ async function watchTurns(page) {
 function choiceRound(g, items, { intro = '', timer = 0, share, onEnd } = {}) {
   const K = `mh_${g}:${me()}:${PAGE_DAY}`, S = JSON.parse(LS(K) || 'null') || { i: 0, marks: [], sec: 0 };
   const save = () => LSset(K, JSON.stringify(S));
-  let t0, clock;
+  // The clock only runs while the page is on screen: S.used keeps the time spent on this question, so leaving (a notification,
+  // another game, a reload) pauses it, and coming back carries on from there
+  let clock, since = 0, live = false;
+  const used = () => (S.used || 0) + (since ? Date.now() - since : 0);
+  const run = () => {
+    if (!live || since || document.hidden) return;
+    since = Date.now();
+    if (!timer) return;
+    const left = timer * 1000 - used(); if (left <= 0) return answer(null);
+    $('#bar').style.animationPlayState = 'running'; clock = setTimeout(() => answer(null), left);
+  };
+  const pause = () => { if (!since) return; S.used = used(); since = 0; clearTimeout(clock); save(); if ($('#bar')) $('#bar').style.animationPlayState = 'paused' };
+  addEventListener('visibilitychange', () => document.hidden ? pause() : run());
+  addEventListener('pagehide', pause);
   if (!S.i && !doneToday(g)) track('open', g);
   const dots = () => `<div class="dots" aria-label="${AR(Math.min(S.i + 1, items.length))} من ${AR(items.length)}">${items.map((_, k) => `<i class="${k < S.marks.length ? S.marks[k] ? 'ok' : 'no' : k === S.i ? 'now' : ''}"></i>`).join('')}</div>`;
   function ask() {
@@ -139,20 +169,14 @@ function choiceRound(g, items, { intro = '', timer = 0, share, onEnd } = {}) {
       <div class="opts" role="group" aria-labelledby="qt">${q.options.map(o => `<button class="btn" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>
       <p class="msg" id="msg" role="status"></p><div id="nx"></div>`;
     document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => answer(b));
-    // the question's start time is saved, so a reload doesn't give a fresh 15 seconds
-    if (!S.qt) { S.qt = Date.now(); save() }
-    t0 = S.qt;
-    if (timer) {
-      const left = timer * 1000 - (Date.now() - t0);
-      if (left <= 0) return answer(null);
-      $('#bar').style.animationDuration = timer + 's'; $('#bar').style.animationDelay = -(timer - left / 1000) + 's';
-      clock = setTimeout(() => answer(null), left);
-    }
+    if (timer) Object.assign($('#bar').style, { animationDuration: timer + 's', animationDelay: -(S.used || 0) / 1000 + 's', animationPlayState: 'paused' });
+    live = true; since = 0; run();
   }
   function answer(b) {
-    clearTimeout(clock);
+    if (!live) return;
+    clearTimeout(clock); live = false;
     const q = items[S.i], ok = !!b && b.dataset.o === q.right;
-    S.sec += Math.min(timer || 600, (Date.now() - t0) / 1000); S.marks.push(ok); S.i++; delete S.qt; save();
+    S.sec += Math.min(timer || 600, used() / 1000); S.marks.push(ok); S.i++; delete S.used; delete S.qt; since = 0; save();
     document.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (x.dataset.o === q.right) x.classList.add('right') });
     $('#bar')?.classList.add('stop');
     if (ok) { FX.good(); FX.anim(b, 'pop') } else { FX.bad(); if (b) { b.classList.add('wrong'); FX.anim(b, 'shake') } }
@@ -185,18 +209,26 @@ async function todayBoard(g, better, line) {
 // party: the celebration title, or null for none (a round with nothing to cheer)
 function endScreen(g, line, text, first, pts, el = $('#after'), party = 'كفو! 🎉') {
   if (party) FX.celebrate(party, line.replace(/<[^>]+>/g, ''));
-  el.innerHTML = `<p class="msg">${line}${first ? ` · ${pl(pts, 'نقطة', 'نقاط')}` : ''}</p>
-    <p class="row"><button class="btn main" id="sh">شارك النتيجة</button><a class="btn" href="./">الرئيسية</a></p><div id="fun"></div>`;
+  el.innerHTML = `<div id="fun"></div><p class="msg">${line}${first ? ` · ${pl(pts, 'نقطة', 'نقاط')}` : ''}</p>
+    <p class="row"><button class="btn main" id="sh">شارك النتيجة</button><a class="btn" href="./">الرئيسية</a></p>`;
   $('#sh').onclick = () => shareText(text + '\n' + SITE, $('#sh'));
   askFun($('#fun'), g);
 }
-// One tap after each game: this is how we learn which games are fun
-function askFun(el, g) {
-  el.innerHTML = `<p class="fun-q" id="funq">عجبتك؟</p><div class="fun" role="group" aria-labelledby="funq">
-    ${[[3, '😍', 'حبيتها'], [2, '🙂', 'عادي'], [1, '😴', 'لا']].map(([v, e, t]) => `<button class="btn" data-v="${v}"><span aria-hidden="true">${e}</span> ${t}</button>`).join('')}</div>`;
-  el.querySelectorAll('button').forEach(b => b.onclick = () => {
-    track('rate', g, { v: +b.dataset.v }); flush().catch(() => {});
-    el.innerHTML = '<p class="fun-q">وصل! تسلم 🙏</p>';
+// One tap tells us which games are fun. It works mid-game too (someone may quit a dull game), and a later tap replaces the earlier one:
+// the home page counts each player's last rating per game per day
+const rateKey = g => `mh_rate:${me()}:${g}:${L.today()}`;
+function askFun(el, g, end = true) {
+  if (end) { el.parentNode.prepend(el); $('#ratemid')?.remove() } // at the end it goes above the result
+  const now = +LS(rateKey(g)) || 0;
+  el.className = end ? 'rate-card' : 'rate-mid';
+  el.innerHTML = `${end ? '<p class="fun-q" id="funq">عجبتك؟</p><p class="muted">رأيك يفرق: على أساسه نقرر أي ألعاب نخليها وأي ألعاب نغيّرها.</p>' : '<p class="fun-q" id="funq">شنو رأيك في اللعبة لين الحين؟</p>'}
+    <div class="fun" role="group" aria-labelledby="funq">${[[3, '😍', 'حبيتها'], [2, '🙂', 'عادي'], [1, '😴', 'لا']].map(([v, e, t]) =>
+      `<button class="btn" data-v="${v}" aria-pressed="${v === now}"><span aria-hidden="true">${e}</span> ${t}</button>`).join('')}</div>
+    <p class="muted" role="status">${now ? 'وصل رأيك. تقدر تغيّره بأي وقت.' : ''}</p>`;
+  el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
+    LSset(rateKey(g), b.dataset.v);
+    track('rate', g, { v: +b.dataset.v, mid: !end }); flush().catch(() => {});
+    askFun(el, g, end);
   });
 }
 // Short result to send to the family chat
