@@ -29,7 +29,7 @@ const prof = n => {
 const face = p => p.a ? `<img class="av" src="${esc(p.a)}" alt="">` : `<span aria-hidden="true">${p.e}</span>`;
 const who = n => { const p = prof(n); return `<span class="nm" style="color:${p.c}">${face(p)} ${esc(n)}</span>` };
 const whoTxt = n => prof(n).e + ' ' + n;
-const GAMES = { word: 'كلمة اليوم', sudoku: 'سودوكو', quiz: 'سؤال وجواب', duel: 'المربعات' };
+const GAMES = { word: 'كلمة اليوم', sudoku: 'سودوكو', quiz: 'سؤال وجواب', duel: 'المربعات', search: 'دوّر الكلمات', scramble: 'رتّب الحروف', memory: 'لعبة الذاكرة', merge: 'دمج الأرقام' };
 
 /* ---------- results: kept on the phone first, then added to this player's weekly log, so nothing is lost offline ---------- */
 const queue = () => JSON.parse(LS('mh_queue') || '[]');

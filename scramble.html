@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رتّب الحروف</title>
+<meta name="theme-color" content="#A3242B">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="themes.js"></script>
+</head>
+<body>
+<main id="app"></main>
+<script src="logic.js"></script>
+<script src="words.js"></script>
+<script src="core.js"></script>
+<script type="module" src="db.js"></script>
+<script>
+if (gamePage('scramble')) {
+  const day = L.today(), P = L.scramble(WORDS, 'scr' + day), K = `mh_scr:${me()}:${day}`;
+  const S = JSON.parse(LS(K) || 'null') || { i: 0, solved: 0, marks: [], sec: 0 };
+  let pick = [], tick;
+  if (!S.sec && !doneToday('scramble')) track('open', 'scramble');
+  const save = () => LSset(K, JSON.stringify(S));
+  function draw() {
+    if (S.i >= P.length) return done();
+    const { mix } = P[S.i];
+    $('#app').innerHTML = `<div class="dots">${P.map((_, k) => `<i class="${k < S.marks.length ? S.marks[k] ? 'ok' : 'no' : k === S.i ? 'now' : ''}"></i>`).join('')}</div>
+      <p class="timer" id="tm">${mmss(S.sec)}</p>
+      <p class="scr-ans" id="ans" aria-live="polite">${pick.map(k => mix[k]).join('') || '&nbsp;'}</p>
+      <div class="scr" id="tiles">${mix.map((c, k) => `<button data-k="${k}" ${pick.includes(k) ? 'disabled' : ''}>${c}</button>`).join('')}</div>
+      <p class="msg" id="msg" role="status"></p>
+      <p class="row"><button class="btn" id="undo">رجّع حرف</button><button class="btn" id="skip">ما عرفتها</button></p>`;
+    $('#tiles').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { pick.push(+b.dataset.k); pick.length === mix.length ? check() : draw() } };
+    $('#undo').onclick = () => { pick.pop(); draw() };
+    $('#skip').onclick = () => { $('#msg').textContent = `الكلمة: ${P[S.i].w}`; next(false, 1400) };
+  }
+  function check() {
+    const guess = pick.map(k => P[S.i].mix[k]).join('');
+    draw();
+    if (guess === P[S.i].w) { $('#msg').textContent = 'صح!'; S.solved++; next(true, 700) }
+    else { $('#msg').textContent = 'مو هذي. جرّب ترتيب ثاني.'; setTimeout(() => { pick = []; draw() }, 900) }
+  }
+  function next(ok, wait) {
+    document.querySelectorAll('#app button').forEach(b => b.disabled = true);
+    S.marks.push(ok); S.i++; save();
+    setTimeout(() => { pick = []; draw() }, wait);
+  }
+  function done() {
+    clearInterval(tick);
+    const replay = S.done; S.done = true; save();
+    $('#app').innerHTML = `<div class="dots">${S.marks.map(m => `<i class="${m ? 'ok' : 'no'}"></i>`).join('')}</div><div id="after"></div>`;
+    if (replay) return $('#after').innerHTML = `<p class="msg">خلصتها اليوم: ${AR(S.solved)} من ${AR(P.length)}. ترجع بكرة بكلمات جديدة.</p>`;
+    const first = finish('scramble', { ok: S.solved, of: P.length, sec: S.sec, pts: S.solved });
+    endScreen('scramble', `رتبت ${AR(S.solved)} من ${AR(P.length)} في ${mmss(S.sec)}`, `رتّب الحروف 🔤 ${AR(S.solved)}/${AR(P.length)} ⏱ ${mmss(S.sec)}\n‏${S.marks.map(m => m ? '🟦' : '🟥').join('')}`, first, S.solved);
+  }
+  function endScreen(g, line, text, first, pts) {
+    $('#after').innerHTML = `<p class="msg">${line}${first ? ` · ${pl(pts, 'نقطة', 'نقاط')}` : ''}</p>
+      <p class="row"><button class="btn main" id="sh">شارك النتيجة</button><a class="btn" href="./">الدوري</a></p><div id="fun"></div>`;
+    $('#sh').onclick = () => shareText(text + '\n' + SITE, $('#sh'));
+    askFun($('#fun'), g);
+  }
+  draw();
+  if (!S.done) tick = setInterval(() => { if (!document.hidden && $('#tm')) { S.sec++; $('#tm').textContent = mmss(S.sec); if (S.sec % 5 === 0) save() } }, 1000);
+}
+</script>
+</body>
+</html>

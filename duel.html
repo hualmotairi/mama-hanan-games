@@ -18,7 +18,7 @@
 <script>
 if (gamePage('duel')) {
   const id = new URLSearchParams(location.search).get('id');
-  let D = null;
+  let D = null, size = [3, 4, 5].includes(+LS('mh_dbsize')) ? +LS('mh_dbsize') : 4;
   const other = () => D.a === me() ? D.b : D.a;
   const count = p => Object.values(D.boxes).filter(x => x === p).length;
   const link = () => `${SITE}duel.html?id=${id}`;
@@ -37,12 +37,14 @@ if (gamePage('duel')) {
         return `<a class="btn${d.turn === me() ? ' main' : ''}" href="?id=${esc(d.id)}">ضد ${esc(whoTxt(o))}: ${d.turn === me() ? 'دورك' : 'دوره'}</a>`;
       }).join('')}</div>` : ''}
       <h2>تحدّى أحد</h2>
+      <p class="tabs" role="group" aria-label="حجم اللوحة">${[[3, 'سريعة 3×3'], [4, 'عادية 4×4'], [5, 'طويلة 5×5']].map(([n, t]) => `<button type="button" data-z="${n}" aria-pressed="${n === size}">${t}</button>`).join('')}</p>
       ${rivals.length ? `<div class="pick">${rivals.map(p => `<button class="btn" data-n="${esc(p.n)}">${who(p.n)}</button>`).join('')}</div>` : '<p>ما في أحد ثاني مسجّل بعد.</p>'}`;
     document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => create(b.dataset.n));
+    document.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { size = +b.dataset.z; LSset('mh_dbsize', size); document.querySelectorAll('[data-z]').forEach(x => x.setAttribute('aria-pressed', x === b)) });
   }
-  async function create(opp) {
+  async function create(opp, n = size) {
     const nid = Date.now().toString(36), now = new Date().toISOString();
-    const d = { id: nid, a: me(), b: opp, turn: me(), created: now, at: now };
+    const d = { id: nid, a: me(), b: opp, n, turn: me(), created: now, at: now };
     try { await (await dbReady).createDuel(d) } catch { return alert('ما قدرنا نبدأ المواجهة. تأكد من النت.') }
     location.search = '?id=' + nid;
   }
@@ -58,7 +60,7 @@ if (gamePage('duel')) {
     });
   }
   function draw() {
-    const mine = D.turn === me() && !D.done, sp = 60, o = 30, n = L.DB;
+    const mine = D.turn === me() && !D.done, sp = 60, o = 30, n = L.dbSize(D);
     const xy = l => { const r = +l[1], c = +l[2]; return l[0] === 'h' ? [o + sp * c, o + sp * r, o + sp * (c + 1), o + sp * r] : [o + sp * c, o + sp * r, o + sp * c, o + sp * (r + 1)] };
     const all = [];
     for (let r = 0; r <= n; r++) for (let c = 0; c < n; c++) all.push(`h${r}${c}`);
@@ -84,7 +86,7 @@ if (gamePage('duel')) {
       const text = `المربعات ▦ ${whoTxt(D.a)} ${AR(count(D.a))} - ${AR(count(D.b))} ${whoTxt(D.b)}${D.winner ? ' 🏆 ' + D.winner : ''}\n${SITE}`;
       after.innerHTML = `<p class="row"><button class="btn main" id="sh">شارك النتيجة</button><button class="btn" id="re">مواجهة ثانية</button><a class="btn" href="./">الدوري</a></p><div id="fun"></div>`;
       $('#sh').onclick = () => shareText(text, $('#sh'));
-      $('#re').onclick = () => create(other());
+      $('#re').onclick = () => create(other(), L.dbSize(D));
       if (!LS('mh_rated:' + id)) { askFun($('#fun'), 'duel'); $('#fun').addEventListener('click', () => LSset('mh_rated:' + id, 1), { once: true }) }
     } else if (!mine) {
       after.innerHTML = `<p><button class="btn wide" id="nudge">نبّه ${esc(other())} إن دوره</button></p>`;

@@ -18,7 +18,8 @@
 <script>
 if (gamePage('sudoku')) {
   const day = L.today(), K = lv => `mh_sud:${me()}:${day}:${lv}`;
-  let lv = null, P = null, S = null, sel = -1, tick = null;
+  let lv = null, N = 9, P = null, S = null, sel = -1, tick = null;
+  const BX = () => N === 6 ? [2, 3] : [3, 3]; // box height and width
 
   function vLevels() {
     clearInterval(tick);
@@ -27,17 +28,17 @@ if (gamePage('sudoku')) {
       ${done ? `<p class="note">خلصت سودوكو اليوم (${L.LEVELS[done.lv].name}). أي حل ثاني للمتعة وما ينحسب في الدوري.</p>` : '<p>كل الأهل يحلون نفس اللغز اليوم. أسرع حل يتصدر.</p>'}
       <div class="opts">${Object.entries(L.LEVELS).map(([k, v]) => {
         const s = JSON.parse(LS(K(k)) || 'null');
-        return `<button class="btn${k === 'easy' ? ' main' : ''}" data-lv="${k}">${v.name}: ${pl(v.pts, 'نقطة', 'نقاط')}${s ? s.done ? ' · خلصته' : ' · كمّل' : ''}</button>`;
+        return `<button class="btn${k === 'mini' ? ' main' : ''}" data-lv="${k}">${v.name}: ${pl(v.pts, 'نقطة', 'نقاط')}${s ? s.done ? ' · خلصته' : ' · كمّل' : ''}</button>`;
       }).join('')}</div>`;
     document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => openLv(b.dataset.lv));
   }
   function openLv(k) {
-    lv = k; P = L.sudoku(day + k, L.LEVELS[k].clues);
+    lv = k; N = L.LEVELS[k].n; P = L.sudoku(day + k, L.LEVELS[k].clues, N);
     S = JSON.parse(LS(K(k)) || 'null') || { cells: P.puzzle.slice(), sec: 0, hints: 0 };
     if (!S.sec && !doneToday('sudoku')) track('open', 'sudoku', { lv: k });
     sel = S.cells.indexOf(0);
     $('#app').innerHTML = `<p class="timer" id="tm" aria-live="off"></p><div class="sud" id="sud" role="grid" aria-label="لوحة السودوكو"></div>
-      <div class="pad" id="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-v="${n}">${AR(n)}</button>`).join('')}<button data-v="0" aria-label="مسح">⌫</button></div>
+      <div class="pad" id="pad">${[...Array(N)].map((_, i) => i + 1).map(n => `<button data-v="${n}">${AR(n)}</button>`).join('')}<button data-v="0" aria-label="مسح">⌫</button></div>
       <p class="row"><button class="btn" id="hint">تلميح (يزيد 30 ثانية)</button><button class="btn" id="lvls">الصعوبة</button></p><div id="after"></div>`;
     $('#sud').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { sel = +b.dataset.i; draw() } };
     $('#pad').onclick = e => { const b = e.target.closest('[data-v]'); if (b) put(+b.dataset.v) };
@@ -56,11 +57,13 @@ if (gamePage('sudoku')) {
     if (S.cells.every((v, i) => v === P.solution[i])) { S.done = true; save(); clearInterval(tick); won() }
   }
   function draw() {
-    const bad = L.conflicts(S.cells.slice()), R = sel / 9 | 0, C = sel % 9, B = (R / 3 | 0) * 3 + (C / 3 | 0), v = S.cells[sel];
+    const [bh, bw] = BX(), box = i => ((i / N | 0) / bh | 0) * N + ((i % N) / bw | 0);
+    const bad = L.conflicts(S.cells.slice()), R = sel / N | 0, C = sel % N, B = box(sel), v = S.cells[sel];
     $('#tm').textContent = mmss(S.sec);
+    $('#sud').style.gridTemplateColumns = `repeat(${N}, 1fr)`;
     $('#sud').innerHTML = S.cells.map((x, i) => {
-      const r = i / 9 | 0, c = i % 9, b = (r / 3 | 0) * 3 + (c / 3 | 0);
-      const cls = [P.puzzle[i] && 'given', i === sel ? 'sel' : v && x === v ? 'same' : sel >= 0 && (r === R || c === C || b === B) && 'peer', bad.has(i) && 'bad'].filter(Boolean).join(' ');
+      const r = i / N | 0, c = i % N, b = box(i);
+      const cls = [P.puzzle[i] && 'given', c % bw === bw - 1 && c < N - 1 && 'br', r % bh === bh - 1 && r < N - 1 && 'bb', i === sel ? 'sel' : v && x === v ? 'same' : sel >= 0 && (r === R || c === C || b === B) && 'peer', bad.has(i) && 'bad'].filter(Boolean).join(' ');
       return `<button data-i="${i}" class="${cls}" aria-label="صف ${AR(r + 1)} عمود ${AR(c + 1)}${x ? ' ' + AR(x) : ' فاضي'}">${x ? AR(x) : ''}</button>`;
     }).join('');
   }
@@ -74,7 +77,7 @@ if (gamePage('sudoku')) {
     $('#sh').onclick = () => shareText(text, $('#sh'));
     if (!replay) askFun($('#fun'), 'sudoku');
   }
-  addEventListener('keydown', e => { if (P && /^[0-9]$/.test(e.key)) put(+e.key); else if (P && e.key === 'Backspace') put(0) });
+  addEventListener('keydown', e => { if (P && /^[0-9]$/.test(e.key) && +e.key <= N) put(+e.key); else if (P && e.key === 'Backspace') put(0) });
   vLevels();
 }
 </script>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دمج الأرقام</title>
+<meta name="theme-color" content="#A3242B">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="themes.js"></script>
+</head>
+<body>
+<main id="app"></main>
+<script src="logic.js"></script>
+<script src="core.js"></script>
+<script type="module" src="db.js"></script>
+<script>
+if (gamePage('merge')) {
+  const day = L.today(), K = `mh_mrg:${me()}:${day}`;
+  // Everyone starts from the same board; new tiles come from the day's sequence
+  let S = JSON.parse(LS(K) || 'null');
+  if (!S) { const r = L.rng('mrg' + day); S = { g: L.spawn(L.spawn(Array(16).fill(0), r), r), n: 2, score: 0, sec: 0, moves: 0 } }
+  const rand = () => { const r = L.rng('mrg' + day); for (let k = 0; k < S.n; k++) r(); S.n++; return r() };
+  const save = () => LSset(K, JSON.stringify(S));
+  let tick;
+  if (!S.moves && !doneToday('merge')) track('open', 'merge');
+  $('#app').innerHTML = `<p class="timer"><span id="sc"></span> · <span id="tm"></span></p>
+    <div class="mrg" id="mrg" role="grid" aria-label="لوحة الأرقام" tabindex="0"></div>
+    <p class="muted" style="text-align:center">اسحب يمين أو يسار أو فوق أو تحت. الرقمين المتشابهين يندمجون.</p>
+    <p class="row" id="ctl"><button class="btn" id="stop">خلصت، احسب نتيجتي</button></p><div id="after"></div>`;
+  const top = () => Math.max(...S.g);
+  function draw() {
+    $('#sc').textContent = `${AR(S.score)} نقطة`; $('#tm').textContent = mmss(S.sec);
+    $('#mrg').innerHTML = S.g.map(v => `<div class="t${v ? ' v' + Math.min(v, 2048) : ''}">${v ? AR(v) : ''}</div>`).join('');
+  }
+  function go(dir) {
+    if (S.done) return;
+    const m = L.slide(S.g, dir); if (!m) return;
+    S.g = m.grid; S.score += m.gained; S.moves++;
+    const free = S.g.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+    S.g[free[rand() * free.length | 0]] = rand() < .9 ? 2 : 4;
+    save(); draw();
+    if (!L.canMove(S.g)) end();
+  }
+  function end() {
+    S.done = true; save(); clearInterval(tick); $('#ctl').hidden = true;
+    const pts = L.mergePts(top()), first = finish('merge', { top: top(), score: S.score, sec: S.sec, pts });
+    endScreen('merge', `أكبر رقم ${AR(top())} · ${AR(S.score)} نقطة`, `دمج الأرقام 🔢 أكبر رقم ${AR(top())} · ${AR(S.score)} نقطة`, first, pts);
+  }
+  function endScreen(g, line, text, first, pts) {
+    $('#after').innerHTML = `<p class="msg">${line}${first ? ` · ${pl(pts, 'نقطة', 'نقاط')}` : ''}</p>
+      <p class="row"><button class="btn main" id="sh">شارك النتيجة</button><a class="btn" href="./">الدوري</a></p><div id="fun"></div>`;
+    $('#sh').onclick = () => shareText(text + '\n' + SITE, $('#sh'));
+    askFun($('#fun'), g);
+  }
+  $('#stop').onclick = () => { if (confirm('أكيد خلصت؟ بتنحسب نتيجتك الحين.')) end() };
+  const KEYS = { ArrowLeft: 0, ArrowRight: 1, ArrowUp: 2, ArrowDown: 3 };
+  addEventListener('keydown', e => { if (e.key in KEYS) { e.preventDefault(); go(KEYS[e.key]) } });
+  let t0 = null;
+  const box = $('#mrg');
+  box.addEventListener('touchstart', e => { t0 = e.touches[0] }, { passive: true });
+  box.addEventListener('touchmove', e => e.preventDefault(), { passive: false }); // keep the page still while swiping
+  box.addEventListener('touchend', e => {
+    if (!t0) return; const t = e.changedTouches[0], dx = t.clientX - t0.clientX, dy = t.clientY - t0.clientY; t0 = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+    go(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 0 : 1) : (dy < 0 ? 2 : 3));
+  });
+  draw();
+  if (S.done) { $('#ctl').hidden = true; $('#after').innerHTML = `<p class="msg">خلصتها اليوم: أكبر رقم ${AR(top())}. ترجع بكرة.</p>` }
+  else tick = setInterval(() => { if (!document.hidden && S.moves) { S.sec++; $('#tm').textContent = mmss(S.sec); if (S.sec % 5 === 0) save() } }, 1000);
+}
+</script>
+</body>
+</html>

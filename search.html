@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دوّر الكلمات</title>
+<meta name="theme-color" content="#A3242B">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="themes.js"></script>
+</head>
+<body>
+<main id="app"></main>
+<script src="logic.js"></script>
+<script src="core.js"></script>
+<script type="module" src="db.js"></script>
+<script>
+if (gamePage('search')) {
+  // Themes with words in plain letters (no hamza forms), at most 8 letters so they fit the grid
+  const THEMES_WS = [
+    ['فواكه', ['برتقال', 'تفاح', 'موز', 'عنب', 'رمان', 'مشمش', 'خوخ', 'بطيخ', 'كرز', 'فراولة', 'مانجو', 'تين']],
+    ['حيوانات', ['جمل', 'حصان', 'غزال', 'نمر', 'فيل', 'زرافة', 'قرد', 'دب', 'تمساح', 'صقر', 'حمامة', 'سلحفاة']],
+    ['مناطق الكويت', ['حولي', 'سالمية', 'فروانية', 'مشرف', 'بيان', 'كيفان', 'شويخ', 'رميثية', 'جابرية', 'قرطبة', 'خيطان', 'فنطاس']],
+    ['أكلات عندنا', ['مجبوس', 'هريس', 'جريش', 'مطبق', 'مموش', 'باجلة', 'نخي', 'سمبوسة', 'لقيمات', 'عصيدة', 'كبة', 'دقوس']],
+    ['البحر', ['سمك', 'محار', 'سفينة', 'شراع', 'نوخذة', 'موج', 'رمل', 'صدف', 'حوت', 'قرش', 'دلفين', 'مرساة']],
+    ['ألوان', ['بنفسجي', 'برتقالي', 'وردي', 'رمادي', 'ذهبي', 'فضي', 'بني', 'كحلي', 'عنابي', 'زيتي', 'سماوي', 'تركوازي']],
+    ['البيت', ['مطبخ', 'صالة', 'غرفة', 'دريشة', 'باب', 'حمام', 'سطح', 'حوش', 'ديوانية', 'مخزن', 'درج', 'كنب']]
+  ];
+  const day = L.today(), [theme, pool] = THEMES_WS[L.dayNum(day) % THEMES_WS.length];
+  const P = L.wordSearch(L.shuffle(pool, L.rng('ws' + day)).slice(0, 6), 'ws' + day), K = `mh_ws:${me()}:${day}`;
+  const S = JSON.parse(LS(K) || 'null') || { found: [], sec: 0 };
+  let start = -1, tick;
+  if (!S.sec && !doneToday('search')) track('open', 'search');
+  $('#app').innerHTML = `<p class="timer" id="tm"></p><h2 style="text-align:center;margin-top:0">${theme}</h2>
+    <p class="muted" style="text-align:center">اضغط أول حرف وآخر حرف من الكلمة. الكلمات من اليمين لليسار، ومن فوق لتحت، وبالمايل.</p>
+    <div class="ws" id="ws" role="grid" aria-label="حروف اللعبة"></div><ul class="wsl" id="wl"></ul><div id="after"></div>`;
+  const save = () => LSset(K, JSON.stringify(S));
+  function draw() {
+    const hit = new Set(P.words.filter(x => S.found.includes(x.w)).flatMap(x => x.cells));
+    $('#tm').textContent = mmss(S.sec);
+    $('#ws').innerHTML = P.grid.map((c, i) => `<button data-i="${i}" class="${hit.has(i) ? 'hit' : ''}${i === start ? ' sel' : ''}" aria-label="${c}">${c}</button>`).join('');
+    $('#wl').innerHTML = P.words.map(x => `<li class="${S.found.includes(x.w) ? 'got' : ''}">${x.w}</li>`).join('');
+  }
+  $('#ws').onclick = e => {
+    const b = e.target.closest('[data-i]'); if (!b || S.done) return;
+    const i = +b.dataset.i;
+    if (start < 0 || start === i) { start = start === i ? -1 : i; return draw() }
+    const line = L.lineBetween(start, i, P.size), key = line && line.join();
+    const w = line && P.words.find(x => !S.found.includes(x.w) && (x.cells.join() === key || x.cells.slice().reverse().join() === key));
+    start = w ? -1 : i;
+    if (w) { S.found.push(w.w); save(); navigator.vibrate?.(30) }
+    draw();
+    if (S.found.length === P.words.length) win();
+  };
+  function win() {
+    S.done = true; save(); clearInterval(tick);
+    const first = finish('search', { theme, sec: S.sec, pts: 3 });
+    endScreen('search', `لقيتها كلها في ${mmss(S.sec)}`, `دوّر الكلمات: ${theme} 🔎 ${mmss(S.sec)} ✅`, first, 3);
+  }
+  function endScreen(g, line, text, first, pts) {
+    $('#after').innerHTML = `<p class="msg">${line}${first ? ` · ${pl(pts, 'نقطة', 'نقاط')}` : ''}</p>
+      <p class="row"><button class="btn main" id="sh">شارك النتيجة</button><a class="btn" href="./">الدوري</a></p><div id="fun"></div>`;
+    $('#sh').onclick = () => shareText(text + '\n' + SITE, $('#sh'));
+    askFun($('#fun'), g);
+  }
+  draw();
+  if (S.done) $('#after').innerHTML = `<p class="msg">خلصتها اليوم في ${mmss(S.sec)}. ترجع بكرة بموضوع جديد.</p>`;
+  else tick = setInterval(() => { if (!document.hidden) { S.sec++; $('#tm').textContent = mmss(S.sec); if (S.sec % 5 === 0) save() } }, 1000);
+}
+</script>
+</body>
+</html>

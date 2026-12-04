@@ -32,6 +32,7 @@ async function load() {
   const have = new Set(events.map(e => e.id));
   events = events.concat(queue().filter(e => !have.has(e.id))); // results still waiting on this phone count too
   duels = Object.values(data.duels || {}).map(d => ({ ...d, lines: d.lines || {}, boxes: d.boxes || {} }));
+  LSset('mh_topicw', JSON.stringify(L.topicWeights(events.filter(e => e.t === 'pick')))); // quiz suggests what the family picks more often
   vHome();
 }
 
@@ -144,16 +145,23 @@ function vHome() {
       ${row('word', 'ك', 'خمّن الكلمة في 6 محاولات. نفس الكلمة للكل.')}
       ${row('sudoku', '9', 'سهل أو متوسط أو صعب. أسرع حل يتصدر.')}
       ${row('quiz', '؟', 'اختر موضوع وجاوب 6 أسئلة.')}
-      ${row('duel', '▦', 'سكّر المربعات قبل خصمك، كل واحد من تلفونه.')}
+      ${row('duel', '▦', 'سكّر المربعات قبل خصمك، كل واحد من تلفونه. 3×3 أو 4×4 أو 5×5.')}
+    </ul>
+    <h2>ألغاز سريعة</h2>
+    <ul class="games more">
+      ${row('search', '🔎', 'لقّ 6 كلمات مخبّاة. موضوع جديد كل يوم.')}
+      ${row('scramble', 'ب', 'رتّب حروف 5 كلمات.')}
+      ${row('memory', '🃏', 'لقّ الكروت المتشابهة بأقل حركات.')}
+      ${row('merge', '2', 'اسحب وادمج الأرقام لين توصل لأكبر رقم.')}
     </ul>
     <p class="muted">أول مرة تلعب كل لعبة في اليوم هي اللي تنحسب في الدوري. بعدها العب براحتك.</p>
 
     <h2>دوري الأسبوع</h2>
-    ${lg.length ? `<table class="league"><thead><tr><th>#</th><th style="text-align:start">الاسم</th><th>ك</th><th>9</th><th>؟</th><th>▦</th><th>المجموع</th></tr></thead><tbody>
-      ${lg.map((r, i) => `<tr class="${r.name === my ? 'me' : ''}"><td>${AR(i + 1)}</td><td class="n">${who(r.name)}</td><td>${AR(r.word)}</td><td>${AR(r.sudoku)}</td><td>${AR(r.quiz)}</td><td>${AR(r.duel)}</td><td class="t">${AR(r.total)}</td></tr>`).join('')}
+    ${lg.length ? `<table class="league"><thead><tr><th>#</th><th style="text-align:start">الاسم</th><th>ألعاب</th><th>المجموع</th></tr></thead><tbody>
+      ${lg.map((r, i) => `<tr class="${r.name === my ? 'me' : ''}"><td>${AR(i + 1)}</td><td class="n">${who(r.name)}</td><td>${AR(r.games)}</td><td class="t">${AR(r.total)}</td></tr>`).join('')}
       </tbody></table>` : '<p>الدوري فاضي هالأسبوع. أول لعبة تفتتحه.</p>'}
     ${champ ? `<p class="muted">بطل الأسبوع اللي فات: ${who(champ.name)} بـ ${pl(champ.total, 'نقطة', 'نقاط')}.</p>` : ''}
-    <p class="muted">النقاط: كلمة اليوم من 1 إلى 6 حسب المحاولات، السودوكو 3 أو 4 أو 6 حسب الصعوبة، كل إجابة صحيحة بنقطة، والمربعات 4 للفوز و2 للتعادل و1 للخسارة.</p>
+    <p class="muted">النقاط: كلمة اليوم من 1 إلى 6 حسب المحاولات، السودوكو 2 للصغير و3 و4 و6 حسب الصعوبة، كل إجابة صحيحة بنقطة، والمربعات 4 للفوز و2 للتعادل و1 للخسارة. دوّر الكلمات 3، رتّب الحروف نقطة لكل كلمة، الذاكرة من 1 إلى 3 حسب الحركات، ودمج الأرقام من 1 إلى 4 حسب أكبر رقم.</p>
 
     <h2>أرقام العائلة</h2>
     <ul class="facts">${facts(all, week)}</ul>

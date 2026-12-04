@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لعبة الذاكرة</title>
+<meta name="theme-color" content="#A3242B">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="themes.js"></script>
+</head>
+<body>
+<main id="app"></main>
+<script src="logic.js"></script>
+<script src="core.js"></script>
+<script type="module" src="db.js"></script>
+<script>
+if (gamePage('memory')) {
+  const PICS = ['🐪', '🌴', '☕', '🕌', '🌙', '🐟', '🏖️', '🫖', '🍉', '⭐', '🦅', '🐎', '🏺', '🍯', '🌹', '⛵'];
+  const day = L.today(), deck = L.memoryDeck(PICS, 'mem' + day), K = `mh_mem:${me()}:${day}`;
+  const S = JSON.parse(LS(K) || 'null') || { got: [], moves: 0, sec: 0 };
+  let open = [], busy = false, tick;
+  if (!S.sec && !doneToday('memory')) track('open', 'memory');
+  const save = () => LSset(K, JSON.stringify(S));
+  $('#app').innerHTML = `<p class="timer"><span id="tm"></span> · <span id="mv"></span></p>
+    <div class="mem" id="mem" aria-label="الكروت"></div><div id="after"></div>`;
+  function draw() {
+    $('#tm').textContent = mmss(S.sec); $('#mv').textContent = pl(S.moves, 'حركة', 'حركات');
+    $('#mem').innerHTML = deck.map((p, i) => { const up = S.got.includes(i) || open.includes(i);
+      return `<button data-i="${i}" class="${up ? 'up' : ''}${S.got.includes(i) ? ' got' : ''}" aria-label="${up ? p : 'كرت مقلوب'}">${up ? p : ''}</button>` }).join('');
+  }
+  $('#mem').onclick = e => {
+    const b = e.target.closest('[data-i]'), i = b && +b.dataset.i;
+    if (!b || busy || S.done || S.got.includes(i) || open.includes(i)) return;
+    open.push(i); draw();
+    if (open.length < 2) return;
+    S.moves++;
+    const [a, c] = open;
+    if (deck[a] === deck[c]) { S.got.push(a, c); open = []; save(); draw(); if (S.got.length === 16) win(); return }
+    busy = true; save();
+    setTimeout(() => { open = []; busy = false; draw() }, 800);
+  };
+  function win() {
+    S.done = true; save(); clearInterval(tick);
+    const pts = L.memoryPts(S.moves), first = finish('memory', { moves: S.moves, sec: S.sec, pts });
+    endScreen('memory', `خلصتها بـ ${pl(S.moves, 'حركة', 'حركات')} في ${mmss(S.sec)}`, `لعبة الذاكرة 🃏 ${pl(S.moves, 'حركة', 'حركات')} ⏱ ${mmss(S.sec)}`, first, pts);
+  }
+  function endScreen(g, line, text, first, pts) {
+    $('#after').innerHTML = `<p class="msg">${line}${first ? ` · ${pl(pts, 'نقطة', 'نقاط')}` : ''}</p>
+      <p class="row"><button class="btn main" id="sh">شارك النتيجة</button><a class="btn" href="./">الدوري</a></p><div id="fun"></div>`;
+    $('#sh').onclick = () => shareText(text + '\n' + SITE, $('#sh'));
+    askFun($('#fun'), g);
+  }
+  draw();
+  if (S.done) $('#after').innerHTML = `<p class="msg">خلصتها اليوم بـ ${pl(S.moves, 'حركة', 'حركات')}. ترجع بكرة بكروت جديدة.</p>`;
+  else tick = setInterval(() => { if (!document.hidden && S.moves) { S.sec++; $('#tm').textContent = mmss(S.sec); if (S.sec % 5 === 0) save() } }, 1000);
+}
+</script>
+</body>
+</html>

@@ -53,6 +53,7 @@ a.btn { text-decoration: none; color: inherit }
 .games li:nth-child(2) .glyph { background: var(--sadu) }
 .games li:nth-child(3) .glyph { background: var(--camel); color: var(--on-camel) }
 .games li:nth-child(4) .glyph { background: var(--night) }
+.games.more li .glyph { background: var(--indigo-l); color: var(--night) }
 .games b { font-size: 1.15rem; font-weight: 600 }
 .games small { display: block; color: var(--soft); font-size: .88rem; line-height: 1.4 }
 .state { font-size: .85rem; padding: 4px 10px; border-radius: 99px; background: var(--camel-l); white-space: nowrap }
@@ -109,9 +110,9 @@ a.btn { text-decoration: none; color: inherit }
 .sud button.same { background: var(--camel-l) }
 .sud button.sel { background: var(--camel); color: var(--on-camel) }
 .sud button.bad { color: var(--sadu); text-decoration: underline wavy }
-.sud button:nth-child(9n+3), .sud button:nth-child(9n+6) { border-right: 2px solid var(--night) }
-.sud button:nth-child(n+19):nth-child(-n+27), .sud button:nth-child(n+46):nth-child(-n+54) { border-bottom: 2px solid var(--night) }
-.pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 380px; margin: 10px auto; direction: ltr }
+.sud button.br { border-right: 2px solid var(--night) }
+.sud button.bb { border-bottom: 2px solid var(--night) }
+.pad { display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: 6px; max-width: 380px; margin: 10px auto; direction: ltr }
 .pad button { min-height: 54px; border: 2px solid var(--night); border-radius: 8px; background: var(--card); font: 600 1.4rem var(--ui) }
 .timer { text-align: center; font: 600 1.1rem var(--ui); color: var(--soft) }
 
@@ -168,3 +169,30 @@ a.btn { text-decoration: none; color: inherit }
 .mine { display: flex; gap: 12px; align-items: center; margin-top: 10px }
 .mine input[type=color] { width: 72px; height: 48px; border: 2px solid var(--line); border-radius: 10px; padding: 2px; background: var(--card) }
 .credits { font-size: .78rem; color: var(--soft); line-height: 1.5 }
+
+/* ---------- word search ---------- */
+.ws { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; max-width: 380px; margin: 10px auto; direction: ltr; user-select: none }
+.ws button { aspect-ratio: 1; border: 0; border-radius: 6px; background: var(--card); font: 600 1.3rem/1 var(--ui); padding: 0; box-shadow: inset 0 0 0 1px var(--line) }
+.ws button.hit { background: var(--indigo-l) }
+.ws button.sel { background: var(--camel); color: var(--on-camel) }
+.wsl { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center }
+.wsl li { padding: 2px 12px; border-radius: 99px; background: var(--camel-l) }
+.wsl li.got { background: var(--indigo-l); text-decoration: line-through }
+/* ---------- letter scramble ---------- */
+.scr-ans { text-align: center; font: 700 2.4rem/1.3 var(--ui); min-height: 3.2rem; margin: 6px 0; color: var(--sadu-d) }
+.scr { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; direction: rtl }
+.scr button { width: 58px; height: 58px; border: 2px solid var(--night); border-radius: 10px; background: var(--card); font: 700 1.7rem/1 var(--ui) }
+.scr button:disabled { opacity: .3 }
+/* ---------- memory ---------- */
+.mem { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 360px; margin: 10px auto }
+.mem button { aspect-ratio: 1; border: 0; border-radius: 10px; font-size: 2rem; background: var(--sadu) repeating-linear-gradient(45deg, transparent 0 6px, #ffffff22 6px 12px) }
+.mem button.up { background: var(--card); box-shadow: inset 0 0 0 2px var(--night) }
+.mem button.got { background: var(--indigo-l); box-shadow: none }
+/* ---------- number merge ---------- */
+.mrg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 340px; margin: 10px auto; padding: 8px; border-radius: 12px; background: var(--line); direction: ltr; touch-action: none }
+.mrg .t { aspect-ratio: 1; display: grid; place-items: center; border-radius: 8px; background: var(--wool); font: 700 1.6rem/1 var(--ui) }
+.mrg .v2 { background: var(--card) } .mrg .v4 { background: var(--given) }
+.mrg .v8 { background: var(--camel-l) } .mrg .v16 { background: var(--camel); color: var(--on-camel) }
+.mrg .v32 { background: var(--indigo-l) } .mrg .v64 { background: var(--indigo); color: #fff }
+.mrg .v128, .mrg .v256 { background: var(--sadu); color: #fff; font-size: 1.35rem }
+.mrg .v512, .mrg .v1024, .mrg .v2048 { background: var(--night); color: var(--wool); font-size: 1.2rem }
