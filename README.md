@@ -4,6 +4,6 @@ Short daily games for one family: word of the day, sudoku, a quiz and a two-phon
 
 Play: https://hualmotairi.github.io/mama-hanan-games/
 
-Results are kept in a private repo. Each phone is connected once with a token from the owner.
+Results and live games are kept in Firebase. Each phone is connected once with the family code.
 
 Tests: `node tests/logic.test.js`

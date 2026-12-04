@@ -13,21 +13,21 @@
 <main id="app"><p class="muted">جارِ التحميل…</p></main>
 <script src="logic.js"></script>
 <script src="core.js"></script>
+<script type="module" src="db.js"></script>
 <script>
 if (gamePage('duel')) {
-  const id = new URLSearchParams(location.search).get('id'), path = `duels/${id}.json`;
-  let D = null, sha = null, busy = false, poll = null;
+  const id = new URLSearchParams(location.search).get('id');
+  let D = null;
   const other = () => D.a === me() ? D.b : D.a;
   const count = p => Object.values(D.boxes).filter(x => x === p).length;
   const link = () => `${SITE}duel.html?id=${id}`;
 
   /* ---------- no game open: start one, or continue ---------- */
   async function vList() {
-    if (!cfg.token) { $('#app').innerHTML = '<p>هذا التلفون مو مربوط. افتح الصفحة الرئيسية أول.</p>'; return }
-    setFam((await getFile('family.json')).data || FAM); // new players may have joined since the home page was opened
-    const r = await api('contents/duels?ref=main');
-    const files = r.ok ? await r.json() : [];
-    const mine = (await Promise.all(files.map(f => getFile(f.path).then(x => x.data)))).filter(d => d && (d.a === me() || d.b === me()));
+    if (!cfg.code) { $('#app').innerHTML = '<p>هذا التلفون مو مربوط. افتح الصفحة الرئيسية أول.</p>'; return }
+    const db = await dbReady, data = await db.all();
+    setFam(data.family || FAM); // new players may have joined since the home page was opened
+    const mine = (await db.duels()).filter(d => d.a === me() || d.b === me());
     const going = mine.filter(d => !d.done).sort((x, y) => (y.turn === me()) - (x.turn === me()));
     const rivals = FAM.filter(p => p.n !== me());
     $('#app').innerHTML = `<p>صفّوا خطوط بين النقاط. اللي يسكّر مربع ياخذه ويلعب مرة ثانية. كل واحد يلعب من تلفونه، وفي أي وقت.</p>
@@ -41,19 +41,20 @@ if (gamePage('duel')) {
   }
   async function create(opp) {
     const nid = Date.now().toString(36), now = new Date().toISOString();
-    const d = { id: nid, a: me(), b: opp, lines: {}, boxes: {}, turn: me(), last: null, created: now, at: now };
-    const r = await putFile(`duels/${nid}.json`, d, null, `مواجهة جديدة: ${me()} ضد ${opp}`);
-    if (!r || !r.ok) return alert('ما قدرنا نبدأ المواجهة. تأكد من النت.');
+    const d = { id: nid, a: me(), b: opp, turn: me(), created: now, at: now };
+    try { await (await dbReady).createDuel(d) } catch { return alert('ما قدرنا نبدأ المواجهة. تأكد من النت.') }
     location.search = '?id=' + nid;
   }
 
   /* ---------- a game ---------- */
-  async function load() {
-    const f = await getFile(path);
-    if (!f.data) { $('#app').innerHTML = '<p>ما لقينا هذي المواجهة.</p><a class="btn" href="duel.html">المواجهات</a>'; return }
-    const waiting = D && D.turn !== me() && !!poll;
-    D = f.data; sha = f.sha; draw();
-    if (waiting && D.turn === me() && !D.done) { navigator.vibrate?.(200); document.title = 'دورك! · المربعات' }
+  // Live: the board redraws the moment either phone moves
+  async function watch() {
+    (await dbReady).watchDuel(id, d => {
+      if (!d) { $('#app').innerHTML = '<p>ما لقينا هذي المواجهة.</p><a class="btn" href="duel.html">المواجهات</a>'; return }
+      const flipped = D && D.turn !== me() && d.turn === me() && !d.done;
+      D = d; draw();
+      if (flipped) { navigator.vibrate?.(200); if (document.hidden) document.title = 'دورك! · المربعات' }
+    });
   }
   function draw() {
     const mine = D.turn === me() && !D.done, sp = 60, o = 30, n = L.DB;
@@ -70,7 +71,7 @@ if (gamePage('duel')) {
     }
     for (let r = 0; r <= n; r++) for (let c = 0; c <= n; c++) svg += `<circle class="dot" cx="${o + sp * c}" cy="${o + sp * r}" r="6"/>`;
     const side = p => `<div class="p ${p === D.a ? 'a' : 'b'}${D.turn === p && !D.done ? ' on' : ''}">${who(p)}<b>${AR(count(p))}</b></div>`;
-    const status = D.done ? (D.winner ? (D.winner === me() ? 'فزت! 🏆' : `فاز ${who(D.winner)}`) : 'تعادل!') : mine ? 'دورك: صف خط' : `دور ${esc(other())}. نخبرك هني أول ما يلعب.`;
+    const status = D.done ? (D.winner ? (D.winner === me() ? 'فزت! 🏆' : `فاز ${who(D.winner)}`) : 'تعادل!') : mine ? 'دورك: صف خط' : `دور ${esc(other())}. أول ما يلعب بتشوف حركته هني.`;
     $('#app').innerHTML = `<div class="score2">${side(D.a)}<span class="muted">ضد</span>${side(D.b)}</div>
       <p class="msg" id="msg" role="status">${status}</p>
       <svg class="dbx" viewBox="0 0 ${2 * o + sp * n} ${2 * o + sp * n}" role="group" aria-label="لوحة المربعات">${svg}</svg>
@@ -88,32 +89,27 @@ if (gamePage('duel')) {
       after.innerHTML = `<p><button class="btn wide" id="nudge">نبّه ${esc(other())} إن دوره</button></p>`;
       $('#nudge').onclick = () => shareText(`دورك يا ${other()} في المربعات ▦\n${link()}`, $('#nudge'));
     }
-    clearInterval(poll); poll = null;
-    // shortcut: polls GitHub every 4 s while the page is open; push notifications need a server, so the nudge button covers closed phones
-    if (!D.done && !mine) poll = setInterval(() => { if (!document.hidden && !busy) load().catch(() => {}) }, 4000);
   }
   async function move(l) {
-    if (busy || D.done || D.turn !== me()) return;
-    const before = JSON.stringify(D), closed = L.dbMove(D, l, me());
-    if (!closed) return;
-    busy = true;
-    D.last = l; D.at = new Date().toISOString();
-    if (!closed.length) D.turn = other();
-    if (L.dbDone(D)) {
-      const ca = count(D.a), cb = count(D.b);
-      Object.assign(D, { done: true, winner: ca === cb ? null : ca > cb ? D.a : D.b, endAt: D.at, endDay: L.today() });
-    }
-    draw();
-    const r = await putFile(path, D, sha, `${me()}: ${l}`);
-    busy = false;
-    if (r && r.ok) { sha = (await r.json()).content.sha; return }
-    D = JSON.parse(before); // not saved: show the board as it is on GitHub
-    await load().catch(() => {});
-    $('#msg').textContent = 'ما انحفظت الحركة. جرّب مرة ثانية.';
+    if (D.done || D.turn !== me() || D.lines[l]) return;
+    // A transaction checks the move against the latest board, so a double tap or a second phone can't break the game
+    const ok = await (await dbReady).moveDuel(id, d => {
+      if (d.done || d.turn !== me()) return;
+      const closed = L.dbMove(d, l, me());
+      if (!closed) return;
+      d.last = l; d.at = new Date().toISOString();
+      if (!closed.length) d.turn = d.a === me() ? d.b : d.a;
+      if (L.dbDone(d)) {
+        const ca = Object.values(d.boxes).filter(x => x === d.a).length, cb = Object.values(d.boxes).filter(x => x === d.b).length;
+        Object.assign(d, { done: true, winner: ca === cb ? null : ca > cb ? d.a : d.b, endAt: d.at, endDay: L.today() });
+      }
+      return d;
+    }).catch(() => null);
+    if (ok === null) $('#msg').textContent = 'ما انحفظت الحركة. تأكد من النت وجرّب مرة ثانية.';
   }
   document.title = 'المربعات · ألعاب بيت أمي حنان';
-  addEventListener('visibilitychange', () => { if (!document.hidden && D && !D.done) { document.title = 'المربعات · ألعاب بيت أمي حنان'; load().catch(() => {}) } });
-  (id ? load() : vList()).catch(e => { $('#app').innerHTML = `<p class="err">${esc(e.message)}</p><button class="btn main" onclick="location.reload()">حاول مرة ثانية</button>` });
+  addEventListener('visibilitychange', () => { if (!document.hidden) document.title = 'المربعات · ألعاب بيت أمي حنان' });
+  (id ? watch() : vList()).catch(e => { $('#app').innerHTML = `<p class="err">${esc(e.message)}</p><button class="btn main" onclick="location.reload()">حاول مرة ثانية</button>` });
 }
 </script>
 </body>

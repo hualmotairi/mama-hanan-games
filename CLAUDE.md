@@ -6,11 +6,12 @@ Family game site (Arabic, RTL, phone first) for 7 players aged 17 to 54. Test ve
 
 ## Hosting
 - Site: public repo `hualmotairi/mama-hanan-games`, GitHub Pages at https://hualmotairi.github.io/mama-hanan-games/
-- Data: private repo `hualmotairi/mama-hanan-games-data`, written from the browser through the GitHub contents API with a fine-grained token (Contents read and write on the data repo only). The owner pastes the token once on each phone. No other backend.
-- Data layout: `family.json` (`[{n, e, c}]` name, emoji, colour), `log/<week Sunday>/<name>.json` (events: play, open, rate, pick), `duels/<id>.json` (one dots and boxes game).
+- Data: Firebase Realtime Database, project `mama-hanan-games` (Spark free plan, europe-west1), owned by the user's Google account. Phones sign in anonymously; everything sits under `f/<family code>/`. Rules allow read/write only for signed-in users at a known code; listing codes is denied. The family code is never committed: phones type it once or open the invite link `.../#k=<code>`.
+- Layout under the code: `family` (array of {n, e, c}), `log/<week Sunday>/<event id>` (play, open, rate, pick), `duels/<id>` (live dots and boxes, moves by transaction).
+- The old GitHub data repo `hualmotairi/mama-hanan-games-data` was copied to Firebase on 2026-12-04 and is kept only as a backup.
 
 ## Files
-- `logic.js` pure rules and stats (tested by `node tests/logic.test.js`); `core.js` storage, offline queue, profiles, share and fun rating; one page per game.
+- `logic.js` pure rules and stats (tested by `node tests/logic.test.js`); `core.js` offline queue, profiles, share and fun rating; `db.js` Firebase (module, resolves `dbReady`); one page per game.
 - `words.js` 5-letter answers (keyboard letters only, no hamza forms); `questions.js` quiz, 8 topics, 3 levels.
 - `fonts.html` font picker test page for the owner.
 
@@ -24,4 +25,4 @@ Family game site (Arabic, RTL, phone first) for 7 players aged 17 to 54. Test ve
 - No AI co-author lines in commits.
 
 ## Testing
-iPhone WebKit through Playwright, site files served at the real Pages URL and the GitHub API faked in memory (script kept outside the repo). After deploy, check the live site the same way.
+iPhone WebKit through Playwright on two phones, site files served at the real Pages URL, against real Firebase in a throwaway `f/test-e2e-*` family that the script deletes (script kept outside the repo). Numbers use English digits (owner, 2026-12-04).

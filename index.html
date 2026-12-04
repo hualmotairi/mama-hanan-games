@@ -16,22 +16,21 @@
 <script src="logic.js"></script>
 <script src="questions.js"></script>
 <script src="core.js"></script>
+<script type="module" src="db.js"></script>
 <script>
-let famSha = null, events = [], duels = [];
+let events = [], duels = [];
 
-/* ---------- load everything from the data repo ---------- */
+/* ---------- load everything for this family ---------- */
 async function load() {
-  const f = await getFile('family.json'); setFam(f.data || []); famSha = f.sha;
-  if (!FAM.some(p => p.n === me())) return vPick();
   await flush().catch(() => {});
-  const r = await api('git/trees/main?recursive=1');
-  if (!r.ok) throw new Error('تعذّر التحميل (' + r.status + ').');
-  // shortcut: reads every file on each visit; fine for one family for a year or so, then keep only recent weeks
-  const paths = (await r.json()).tree.map(t => t.path).filter(p => /^(log|duels)\/.+\.json$/.test(p));
-  const files = await Promise.all(paths.map(p => getFile(p).then(x => [p, x.data])));
-  events = files.filter(([p]) => p.startsWith('log/')).flatMap(([, d]) => d || []);
-  duels = files.filter(([p]) => p.startsWith('duels/')).map(([, d]) => d).filter(Boolean);
-  events = events.concat(queue()); // results still waiting on this phone count too
+  const data = await (await dbReady).all();
+  setFam(data.family || []);
+  if (!FAM.some(p => p.n === me())) return vPick();
+  // shortcut: reads the whole family history on each visit; fine for years at this size, then load recent weeks only
+  events = Object.values(data.log || {}).flatMap(w => Object.values(w));
+  const have = new Set(events.map(e => e.id));
+  events = events.concat(queue().filter(e => !have.has(e.id))); // results still waiting on this phone count too
+  duels = Object.values(data.duels || {}).map(d => ({ ...d, lines: d.lines || {}, boxes: d.boxes || {} }));
   vHome();
 }
 
@@ -71,10 +70,10 @@ function vProfile(name, err) {
     const n = old ? old.n : $('#nm').value.trim().replace(/[\/\.]/g, '');
     if (n.length < 2) return vProfile(name, 'اكتب اسم من حرفين أو أكثر.');
     if (!old && FAM.some(p => p.n === n)) return vProfile(name, 'هذا الاسم موجود. اختره من القائمة.');
-    const next = FAM.filter(p => p.n !== n).concat({ n, e, c });
-    const r = await putFile('family.json', next, famSha, (old ? 'تعديل شكل: ' : 'لاعب جديد: ') + n);
-    if (!r || !r.ok) return load().catch(showErr); // someone changed the list at the same time: show the fresh one
-    famSha = (await r.json()).content.sha; setFam(next);
+    // a transaction, so two phones adding names at the same time both land
+    const fam = await (await dbReady).editFamily(cur => !old && cur.some(p => p.n === n) ? undefined : cur.filter(p => p.n !== n).concat({ n, e, c }));
+    setFam(fam);
+    if (!fam.some(p => p.n === n && p.e === e && p.c === c)) return vProfile(name, 'هذا الاسم موجود. اختره من القائمة.');
     LSset('mh_player', n); start();
   };
 }
@@ -101,7 +100,7 @@ function vHome() {
   const pending = queue().length;
 
   $('#app').innerHTML = `
-    ${pending && cfg.token ? `<p class="note">في ${AR(pending)} نتيجة على هذا الجهاز ما وصلت بعد. بتنرسل لما يرجع النت.</p>` : ''}
+    ${pending && cfg.code ? `<p class="note">في ${AR(pending)} نتيجة على هذا الجهاز ما وصلت بعد. بتنرسل لما يرجع النت.</p>` : ''}
     <h2>ألعاب اليوم</h2>
     <ul class="games">
       ${row('word', 'ك', 'خمّن الكلمة في 6 محاولات. نفس الكلمة للكل.')}
@@ -128,7 +127,7 @@ function vHome() {
     <p class="row" style="margin-top:28px"><button class="btn" id="look">شكلي</button><button class="btn" id="swap">تغيير اللاعب</button><button class="btn" id="out">فصل هذا الجهاز</button></p>`;
   $('#look').onclick = () => vProfile(my);
   $('#swap').onclick = () => { LSset('mh_player', null); vPick() };
-  $('#out').onclick = () => { if (confirm('بينمسح رمز الدخول من هذا الجهاز، وبتحتاج تدخله مرة ثانية.')) { LSset('mh_token', null); location.reload() } };
+  $('#out').onclick = () => { if (confirm('بينمسح رمز العائلة من هذا الجهاز، وبتحتاج تدخله مرة ثانية.')) { LSset('mh_code', null); location.reload() } };
 }
 
 function facts(all, week) {
@@ -176,29 +175,29 @@ function insights(plays) {
   return out.join('');
 }
 
-/* ---------- connect this phone (done once by the owner) ---------- */
+/* ---------- connect this phone: once, with the family code ---------- */
 function vSetup(err) {
   $('#app').innerHTML = `<div class="setup"><h2>ربط هذا التلفون</h2>
     ${err ? `<p class="err">${esc(err)}</p>` : ''}
-    <p>هذي الخطوة مرة وحدة لكل تلفون.</p>
-    <ol><li>افتح صفحة رمز دخول جديد في GitHub من <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">هنا</a>.</li>
-    <li>في <bdi dir="ltr">Repository access</bdi> اختر <bdi dir="ltr">Only select repositories</bdi> ثم <bdi dir="ltr">mama-hanan-games-data</bdi>.</li>
-    <li>في الصلاحيات خل <bdi dir="ltr">Contents</bdi> على <bdi dir="ltr">Read and write</bdi>.</li>
-    <li>اضغط <bdi dir="ltr">Generate token</bdi> وانسخ الرمز والصقه هنا. ينحفظ في هذا التلفون بس.</li></ol>
-    <label for="tk">رمز الدخول</label><input id="tk" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <p>اكتب رمز العائلة. هذي الخطوة مرة وحدة لكل تلفون.</p>
+    <label for="cd">رمز العائلة</label><input id="cd" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
     <p><button class="btn main wide" id="go">ربط</button></p></div>`;
-  $('#go').onclick = () => {
-    const t = cleanTok($('#tk').value);
-    if (!/^(github_pat_|ghp_)\w{20,}$/.test(t)) return vSetup('الرمز لازم يبدأ بـ github_pat_ وينسخ كامل.');
-    LSset('mh_token', t); cfg.token = t; start();
-  };
+  $('#go').onclick = () => connect($('#cd').value);
+}
+async function connect(raw) {
+  const code = cleanCode(raw);
+  if (code.length < 8) return vSetup('اكتب الرمز كامل.');
+  try { if (!await (await dbReady).exists(code)) return vSetup('الرمز غلط. تأكد منه وجرّب مرة ثانية.') } catch (e) { return showErr(e) }
+  LSset('mh_code', code); LSset('mh_token', null); cfg.code = code; start();
 }
 function showErr(e) {
-  if (e.auth) { LSset('mh_token', null); cfg.token = null; return vSetup(e.message) }
-  $('#app').innerHTML = `<h2>ما قدرنا نفتح الألعاب</h2><p>${esc(e.message)}</p><p><button class="btn main wide" onclick="location.reload()">حاول مرة ثانية</button></p>`;
+  $('#app').innerHTML = `<h2>ما قدرنا نفتح الألعاب</h2><p>تأكد من الإنترنت وجرّب مرة ثانية.</p><p class="muted" dir="ltr">${esc(e && e.message)}</p><p><button class="btn main wide" onclick="location.reload()">حاول مرة ثانية</button></p>`;
 }
 function start() { load().catch(showErr) }
-cfg.token ? start() : vSetup();
+// The invite link carries the code after # (that part never leaves the phone); save it and clean the address bar
+const linkCode = new URLSearchParams(location.hash.slice(1)).get('k');
+if (linkCode) { history.replaceState(null, '', location.pathname); connect(linkCode) }
+else cfg.code ? start() : vSetup();
 </script>
 </body>
 </html>
