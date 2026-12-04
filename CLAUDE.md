@@ -27,6 +27,7 @@ Family game site (Arabic, RTL, phone first) for 7 players aged 17 to 54. Test ve
 - Every game ends with a short Wordle-style share text.
 - Players pick an emoji and a name colour; names show with both everywhere.
 - Kuwaiti dialect in casual text (شنو, وين), natural Arabic terms, lines start with an Arabic word.
+- Words in every game (answers, puzzles, word lists) are modern and easy, with Kuwaiti and Gulf words preferred; no rare or classical words (owner, 2026-12-04).
 - No AI co-author lines in commits.
 
 ## Testing
