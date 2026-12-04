@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أربع مجموعات</title>
+<meta name="theme-color" content="#A3242B">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
+<script src="themes.js"></script>
+</head>
+<body>
+<main id="app"><p class="muted">جارِ التحميل…</p></main>
+<script src="logic.js"></script>
+<script src="content.js"></script>
+<script src="fx.js"></script>
+<script src="core.js"></script>
+<script type="module" src="db.js"></script>
+<script>
+if (gamePage('groups')) {
+  const day = L.today(), K = `mh_grp:${me()}:${day}`, P = L.daily(GROUPS, 'grp', day)[0];
+  const S = JSON.parse(LS(K) || 'null') || { got: [], miss: 0, tries: [] };
+  let order = L.shuffle(P.flatMap(g => g.slice(1)), L.rng('grpw' + day)), sel = [];
+  const save = () => LSset(K, JSON.stringify(S)), over = () => S.got.length === 4 || S.miss >= 4;
+  const groupOf = w => P.findIndex(g => g.slice(1).includes(w));
+  if (!S.tries.length && !doneToday('groups')) track('open', 'groups');
+  const row = (gi, k) => `<div class="gd c${gi}"><b>${esc(P[gi][0])}</b><span>${P[gi].slice(1).map(esc).join('، ')}</span></div>`;
+  function draw(flash) {
+    const left = order.filter(w => !S.got.includes(groupOf(w)));
+    $('#app').innerHTML = `<p>16 كلمة فيها 4 مجموعات، كل مجموعة 4 كلمات يجمعها شي واحد. اختر 4 كلمات واضغط «تأكيد». عندك 4 غلطات.</p>
+      <div class="grp-done">${S.got.map(row).join('')}</div>
+      ${over() ? '' : `<div class="grp" id="g" role="group" aria-label="الكلمات">${left.map(w => `<button data-w="${esc(w)}" aria-pressed="${sel.includes(w)}">${esc(w)}</button>`).join('')}</div>`}
+      <p class="muted" style="text-align:center" aria-label="الغلطات ${AR(S.miss)} من 4">الغلطات: ${'●'.repeat(S.miss)}${'○'.repeat(Math.max(0, 4 - S.miss))}</p>
+      <p class="msg" id="msg" role="status">${flash || ''}</p>
+      ${over() ? '' : `<p class="row"><button class="btn main" id="ok" ${sel.length === 4 ? '' : 'disabled'}>تأكيد</button><button class="btn" id="mix">لخبطها</button><button class="btn" id="clr">مسح الاختيار</button></p>`}
+      <div id="after"></div>`;
+    if (over()) return;
+    $('#g').onclick = e => {
+      const b = e.target.closest('[data-w]'); if (!b) return;
+      const w = b.dataset.w;
+      sel = sel.includes(w) ? sel.filter(x => x !== w) : sel.length < 4 ? [...sel, w] : sel;
+      FX.tap(); draw();
+    };
+    $('#mix').onclick = () => { order = L.shuffle(order, Math.random); draw() };
+    $('#clr').onclick = () => { sel = []; draw() };
+    $('#ok').onclick = check;
+  }
+  function check() {
+    const gs = sel.map(groupOf), same = gs.every(g => g === gs[0]);
+    if (S.tries.some(t => t.join() === sel.slice().sort().join())) return draw('جربت هذي قبل.');
+    S.tries.push(sel.slice().sort());
+    if (same) { S.got.push(gs[0]); sel = []; save(); FX.good(); draw(); FX.anim(document.querySelector('.grp-done').lastElementChild, 'pop') }
+    else {
+      const most = Math.max(...gs.map(g => gs.filter(x => x === g).length));
+      S.miss++; save(); FX.bad();
+      draw(most === 3 ? 'قريب! وحدة بس غلط.' : 'مو مجموعة وحدة.'); FX.anim($('#g'), 'shake');
+    }
+    if (over()) end();
+  }
+  function end(replay) {
+    S.got.length < 4 && P.forEach((_, gi) => S.got.includes(gi) || S.got.push(gi)) ; // show the groups that were missed
+    const solved = S.tries.filter(t => { const g = t.map(groupOf); return g.every(x => x === g[0]) }).length, pts = L.groupsPts(solved, S.miss);
+    if (!replay) save();
+    draw(solved === 4 ? (S.miss ? `لقيتها كلها بـ ${pl(S.miss, 'غلطة', 'غلطات')}.` : 'لقيتها كلها بدون ولا غلطة!') : `خلصت الغلطات. لقيت ${AR(solved)} من 4.`);
+    if (replay) return $('#after').innerHTML = '<p class="msg">ترجع بكرة بمجموعات جديدة.</p>';
+    const marks = S.tries.map(t => '‏' + t.map(w => ['🟨', '🟩', '🟦', '🟪'][groupOf(w)]).join('')).join('\n');
+    const first = finish('groups', { solved, miss: S.miss, pts });
+    endScreen('groups', `${AR(solved)} من 4 مجموعات`, `أربع مجموعات 🧩 ${AR(solved)}/4\n${marks}`, first, pts, $('#after'), solved === 4 ? 'كفو! 🧩' : null);
+    if (solved < 4) FX.lose();
+  }
+  over() ? end(true) : draw();
+}
+</script>
+</body>
+</html>

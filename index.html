@@ -17,10 +17,11 @@
 <main id="app"><p class="muted">جارِ التحميل…</p></main>
 <script src="logic.js"></script>
 <script src="questions.js"></script>
+<script src="fx.js"></script>
 <script src="core.js"></script>
 <script type="module" src="db.js"></script>
 <script>
-let events = [], duels = [];
+let events = [], duels = [], preds = [];
 
 /* ---------- load everything for this family ---------- */
 async function load() {
@@ -33,6 +34,9 @@ async function load() {
   const have = new Set(events.map(e => e.id));
   events = events.concat(queue().filter(e => !have.has(e.id))); // results still waiting on this phone count too
   duels = Object.values(data.duels || {}).map(d => ({ ...d, lines: d.lines || {}, boxes: d.boxes || {} }));
+  preds = Object.values(data.predict || {});
+  events = events.concat(L.predictResults(preds)); // predicted matches score once their final result is in
+  watchTurns('home');
   LSset('mh_topicw', JSON.stringify(L.topicWeights(events.filter(e => e.t === 'pick')))); // quiz suggests what the family picks more often
   vHome();
 }
@@ -126,9 +130,11 @@ function vHome() {
   $('#hello').innerHTML = `${new Date().getHours() < 12 ? 'صباح الخير' : 'مساء الخير'} يا ${face(prof(my))} ${esc(my)}`;
   const plays = events.filter(e => e.t === 'play'), all = plays.concat(L.duelResults(duels));
   const todayMine = Object.fromEntries(L.counted(all).filter(e => e.by === my && e.day === day).map(e => [e.g, e]));
-  const myTurn = duels.filter(d => !d.done && d.turn === my), going = duels.filter(d => !d.done && (d.a === my || d.b === my));
+  const going = g => duels.filter(d => typeOf(d) === g && !d.done && (d.a === my || d.b === my)), turnIn = g => going(g).filter(d => d.turn === my || d.turn === '*');
   const state = g => {
-    if (g === 'duel') return myTurn.length ? `<span class="state turn">دورك في ${AR(myTurn.length)}</span>` : going.length ? `<span class="state">${AR(going.length)} جارية</span>` : '';
+    if (MATCHES.includes(g)) return turnIn(g).length ? `<span class="state turn">دورك في ${AR(turnIn(g).length)}</span>` : going(g).length ? `<span class="state">${AR(going(g).length)} جارية</span>` : '';
+    if (g === 'predict') { const open = preds.filter(m => !m.final && Date.parse(m.kick) > Date.now()), todo = open.filter(m => !(m.picks || {})[my]).length;
+      return todo ? `<span class="state turn">${pl(todo, 'مباراة', 'مباريات')} تنطرك</span>` : open.length ? '<span class="state done">توقعت الكل</span>' : '' }
     const e = todayMine[g] || doneToday(g);
     return e ? `<span class="state done">خلصتها: ${pl(e.pts, 'نقطة', 'نقاط')}</span>` : '<span class="state">ما لعبتها</span>';
   };
@@ -146,14 +152,32 @@ function vHome() {
       ${row('word', 'ك', 'خمّن الكلمة في 6 محاولات. نفس الكلمة للكل.')}
       ${row('sudoku', '9', 'سهل أو متوسط أو صعب. أسرع حل يتصدر.')}
       ${row('quiz', '؟', 'اختر موضوع وجاوب 6 أسئلة.')}
-      ${row('duel', '▦', 'سكّر المربعات قبل خصمك، كل واحد من تلفونه. 3×3 أو 4×4 أو 5×5.')}
+      ${row('race', '⏱', 'نفس 5 أسئلة للعائلة، 15 ثانية لكل سؤال.')}
+      ${row('groups', '🧩', '16 كلمة، لقّ المجموعات الأربع.')}
     </ul>
     <h2>ألغاز سريعة</h2>
     <ul class="games more">
+      ${row('emoji', '🤔', 'مثل أو أكلة أو فلم، من الإيموجي.')}
+      ${row('flags', '🏳️', '6 أعلام، علم أي دولة؟')}
+      ${row('target', '🎯', 'اجمع واطرح واضرب لين توصل للرقم.')}
+      ${row('estimate', '📏', '5 أسئلة جوابها رقم. قرّب قد ما تقدر.')}
       ${row('search', '🔎', 'لقّ 6 كلمات مخبّاة. موضوع جديد كل يوم.')}
       ${row('scramble', 'ب', 'رتّب حروف 5 كلمات.')}
       ${row('memory', '🃏', 'لقّ الكروت المتشابهة بأقل حركات.')}
       ${row('merge', '2', 'اسحب وادمج الأرقام لين توصل لأكبر رقم.')}
+    </ul>
+    <h2>تحدّى أحد</h2>
+    <ul class="games more">
+      ${row('duel', '▦', 'سكّر المربعات قبل خصمك. 3×3 أو 4×4 أو 5×5.')}
+      ${row('c4', '🔴', 'أول واحد يصف 4 قطع ورا بعض.')}
+      ${row('ships', '🚢', 'لقّ سفن خصمك وغرّقها.')}
+      ${row('rps', '✊', 'حجر ورقة مقص، أول واحد يفوز بـ 3 جولات.')}
+    </ul>
+    <h2>العائلة كلها</h2>
+    <ul class="games more">
+      ${row('vote', '🗳️', 'سؤال كل يوم: منو أكثر واحد…؟')}
+      ${row('whosaid', '🗨️', 'جاوب على سؤال اليوم، وخمّن منو كتب كل جواب.')}
+      ${row('predict', '⚽', 'توقّع نتيجة المباريات قبل لا تبدأ.')}
     </ul>
     <p class="muted">أول مرة تلعب كل لعبة في اليوم هي اللي تنحسب في الدوري. بعدها العب براحتك.</p>
 
@@ -162,7 +186,12 @@ function vHome() {
       ${lg.map((r, i) => `<tr class="${r.name === my ? 'me' : ''}"><td>${AR(i + 1)}</td><td class="n">${who(r.name)}</td><td>${AR(r.games)}</td><td class="t">${AR(r.total)}</td></tr>`).join('')}
       </tbody></table>` : '<p>الدوري فاضي هالأسبوع. أول لعبة تفتتحه.</p>'}
     ${champ ? `<p class="muted">بطل الأسبوع اللي فات: ${who(champ.name)} بـ ${pl(champ.total, 'نقطة', 'نقاط')}.</p>` : ''}
-    <p class="muted">النقاط: كلمة اليوم من 1 إلى 6 حسب المحاولات، السودوكو 2 للصغير و3 و4 و6 حسب الصعوبة، كل إجابة صحيحة بنقطة، والمربعات 4 للفوز و2 للتعادل و1 للخسارة. دوّر الكلمات 3، رتّب الحروف نقطة لكل كلمة، الذاكرة من 1 إلى 3 حسب الحركات، ودمج الأرقام من 1 إلى 4 حسب أكبر رقم.</p>
+    <details class="how"><summary>كيف تنحسب النقاط؟</summary>
+      <p>كلمة اليوم من 1 إلى 6 حسب المحاولات. السودوكو 2 للصغير، و3 و4 و6 حسب الصعوبة.</p>
+      <p>نقطة لكل جواب صح في سؤال وجواب، وسباق السؤال، والإيموجي، والأعلام، وأقرب رقم، ونقطة لكل كلمة في رتّب الحروف.</p>
+      <p>أربع مجموعات: 4 ناقص الغلطات. اوصل للرقم: 3 بالضبط، 2 إذا الفرق 5 أو أقل، 1 إذا 10 أو أقل. دوّر الكلمات 3، الذاكرة من 1 إلى 3، دمج الأرقام من 1 إلى 4.</p>
+      <p>المواجهات (المربعات، أربعة ورا بعض، حرب السفن، حجر ورقة مقص): 4 للفوز و2 للتعادل و1 للخسارة.</p>
+      <p>التصويت بنقطة. منو قالها: نقطة للكتابة ونقطة لكل تخمين صح لين 4. توقّع النتيجة: 3 للنتيجة بالضبط و1 للفايز الصح، لكل مباراة.</p></details>
 
     <h2>أرقام العائلة</h2>
     <ul class="facts">${facts(all, week)}</ul>
@@ -200,11 +229,13 @@ function pushBox() {
 }
 
 /* ---------- tour: a few cards on first visit and after big updates ---------- */
-const TOUR_V = '2026-12-04';
+const TOUR_V = '2026-12-04b';
 const TOUR = [
   ['👋', 'هلا فيك', 'ألعاب قصيرة كل يوم للعائلة. كل لعبة تعطيك نقاط في دوري الأسبوع، والدوري يبدأ من جديد كل أحد.'],
   ['ك', 'ألعاب اليوم', 'كلمة اليوم والسودوكو وسؤال وجواب. اللغز نفسه للكل، وأول مرة تلعب كل لعبة في اليوم هي اللي تنحسب. بعدها العب براحتك.'],
-  ['🆕', 'جديد: ألغاز سريعة', 'دوّر الكلمات، رتّب الحروف، لعبة الذاكرة ودمج الأرقام. وسؤال وجواب صار فيه أكثر من 300 سؤال، منها موضوع جديد للألغاز.'],
+  ['🆕', 'جديد: 12 لعبة', 'أربع مجموعات، سباق السؤال، الإيموجي، الأعلام، اوصل للرقم وأقرب رقم. ومواجهات جديدة: أربعة ورا بعض، حرب السفن، وحجر ورقة مقص.'],
+  ['👨‍👩‍👧', 'العائلة كلها', 'تصويت اليوم «منو أكثر واحد…؟»، ومنو قالها (كل واحد يكتب جواب والباقين يخمّنون)، وتوقّع نتيجة المباريات.'],
+  ['🔊', 'أصوات واحتفالات', 'صار فيه أصوات وحركة واحتفال لما تفوز. تقدر تطفي الصوت من زر 🔊 فوق في كل لعبة.'],
   ['▦', 'المربعات', 'تحدَّ أحد من العائلة، كل واحد من تلفونه وفي أي وقت. اختار الحجم: سريعة 3×3، عادية 4×4، أو طويلة 5×5. وفيه سودوكو صغير 6×6 للي يبي شي سريع.'],
   ['🔔', 'تنبيه «دورك»', 'حط الموقع على الشاشة الرئيسية كبرنامج، وشغّل التنبيهات. بيوصلك تنبيه لما أحد يتحداك أو يجي دورك.', 'how'],
   ['🏆', 'الدوري والأرقام', 'تحت في الرئيسية: جدول الأسبوع، بطل الأسبوع اللي فات، وأرقام العائلة. وبعد كل لعبة قول لنا عجبتك ولا لا، عشان نزيد اللي يعجبكم.'],
@@ -291,8 +322,9 @@ function insights(plays) {
   const out = [], face = v => v >= 2.5 ? '😍' : v >= 1.75 ? '🙂' : '😴';
   for (const g of Object.keys(GAMES)) {
     const rates = events.filter(e => e.t === 'rate' && e.g === g), opens = events.filter(e => e.t === 'open' && e.g === g).length;
-    const done = g === 'duel' ? duels.filter(d => d.done).length : plays.filter(e => e.g === g).length;
-    const started = g === 'duel' ? duels.length : opens;
+    const mine = duels.filter(d => typeOf(d) === g), match = MATCHES.includes(g);
+    const done = match ? mine.filter(d => d.done).length : plays.filter(e => e.g === g).length;
+    const started = match ? mine.length : opens;
     if (!started && !done) { out.push(`<li><span>${GAMES[g]}</span><span>ما أحد جربها بعد</span></li>`); continue }
     const avg = rates.length ? rates.reduce((s, e) => s + e.v, 0) / rates.length : null;
     out.push(`<li><span>${GAMES[g]}</span><span>${avg ? face(avg) + ' ' : ''}خلصوها ${AR(done)} من ${AR(Math.max(started, done))}</span></li>`);

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أربعة ورا بعض</title>
+<meta name="theme-color" content="#A3242B">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
+<script src="themes.js"></script>
+</head>
+<body>
+<main id="app"><p class="muted">جارِ التحميل…</p></main>
+<script src="logic.js"></script>
+<script src="match.js"></script>
+<script src="fx.js"></script>
+<script src="core.js"></script>
+<script type="module" src="db.js"></script>
+<script>
+if (gamePage('c4')) {
+  const cellsOf = D => [...D.cells].map(x => x === '.' ? '' : x), mark = (D, p) => p === D.a ? '🔴' : '🟡';
+  matchPage({
+    g: 'c4', icon: '🔴🟡', intro: 'نزّل قطعة في أي عمود، وأول واحد يصف 4 قطع ورا بعض بالطول أو بالعرض أو بالميل يفوز.',
+    start: () => ({ cells: '.'.repeat(42) }),
+    score: () => null,
+    status: (D, mine) => mine ? `دورك: اضغط على عمود (قطعك ${mark(D, me())})` : `دور ${esc(D.a === me() ? D.b : D.a)} (${mark(D, D.turn)})`,
+    view(D, mine) {
+      const c = cellsOf(D), line = L.c4Line(c) || [];
+      return `<div class="c4" role="grid" aria-label="اللوحة، 7 أعمدة">${c.map((x, i) => `<button data-c="${i % 7}" class="${x ? 'p' + x : ''}${line.includes(i) ? ' win' : ''}${i === D.lastC ? ' drop' : ''}" aria-label="عمود ${i % 7 + 1}${x ? ': ' + (x === 'a' ? D.a : D.b) : ''}" ${mine ? '' : 'tabindex="-1"'}></button>`).join('')}</div>`;
+    },
+    bind: act => { $('.c4').onclick = e => { const b = e.target.closest('[data-c]'); if (b) act(+b.dataset.c) } },
+    move(d, col, p) {
+      if (d.turn !== p) return false;
+      const c = cellsOf(d), i = L.c4Drop(c, col);
+      if (i < 0) return false;
+      c[i] = p === d.a ? 'a' : 'b'; d.cells = c.map(x => x || '.').join(''); d.lastC = i;
+      if (L.c4Line(c)) Object.assign(d, { done: true, winner: p });
+      else if (!c.includes('')) d.done = true;
+      else d.turn = p === d.a ? d.b : d.a;
+    },
+    react: () => FX.tap()
+  });
+}
+</script>
+</body>
+</html>

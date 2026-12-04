@@ -14,6 +14,8 @@ const dbReady = new Promise((ok, fail) => { resolveDB = ok; rejectDB = fail });
 const me = () => LS('mh_player');
 // Arabic counted nouns: 3 to 10 take the plural
 const pl = (n, one, many) => `${AR(n)} ${n >= 3 && n <= 10 ? many : one}`;
+// how many people: واحد، اثنين، 3 أشخاص…
+const ppl = n => n === 1 ? 'واحد' : n === 2 ? 'اثنين' : pl(n, 'شخص', 'أشخاص');
 const mmss = s => AR(`${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`);
 // Family profiles: [{ n: name, e: emoji, c: colour }], cached on the phone so game pages can draw names offline
 const EMOJIS = ['👑','🌸','🦋','🌙','🌟','🔥','⚡','🎮','🎧','📚','☕','🍰','🌴','🐪','🦅','🐱','🐶','🦁','🐼','🌊','⚽','🏀','🎨','🧠','😎','🤓','💎','🌹','🍉','🚗'];
@@ -29,7 +31,16 @@ const prof = n => {
 const face = p => p.a ? `<img class="av" src="${esc(p.a)}" alt="">` : `<span aria-hidden="true">${p.e}</span>`;
 const who = n => { const p = prof(n); return `<span class="nm" style="color:${p.c}">${face(p)} ${esc(n)}</span>` };
 const whoTxt = n => prof(n).e + ' ' + n;
-const GAMES = { word: 'كلمة اليوم', sudoku: 'سودوكو', quiz: 'سؤال وجواب', duel: 'المربعات', search: 'دوّر الكلمات', scramble: 'رتّب الحروف', memory: 'لعبة الذاكرة', merge: 'دمج الأرقام' };
+const GAMES = {
+  word: 'كلمة اليوم', sudoku: 'سودوكو', quiz: 'سؤال وجواب', race: 'سباق السؤال',
+  search: 'دوّر الكلمات', scramble: 'رتّب الحروف', memory: 'لعبة الذاكرة', merge: 'دمج الأرقام',
+  groups: 'أربع مجموعات', emoji: 'خمّن من الإيموجي', target: 'اوصل للرقم', flags: 'خمّن العلم', estimate: 'أقرب رقم',
+  duel: 'المربعات', c4: 'أربعة ورا بعض', ships: 'حرب السفن', rps: 'حجر ورقة مقص',
+  vote: 'تصويت اليوم', whosaid: 'منو قالها؟', predict: 'توقّع النتيجة'
+};
+// Two-phone games all live under duels/<id>; dots and boxes games from before have no type
+const MATCHES = ['duel', 'c4', 'ships', 'rps'];
+const typeOf = d => MATCHES.includes(d.type) ? d.type : 'duel';
 
 /* ---------- results: kept on the phone first, then added to this player's weekly log, so nothing is lost offline ---------- */
 const queue = () => JSON.parse(LS('mh_queue') || '[]');
@@ -61,7 +72,10 @@ function finish(g, result) {
 
 /* ---------- "your turn" notifications, sent by the Cloudflare Worker in worker/notify.js ---------- */
 const PUSH_URL = 'https://mama-hanan-notify.mama-hanan.workers.dev';
-const notify = (to, title, body, url) => fetch(PUSH_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: cfg.code, to, title, body, url }) }).catch(() => {}); // a missed nudge is not worth an error on screen
+// tag: a newer notification with the same tag replaces the older one on the phone (one per game)
+const notify = (to, title, body, url, tag) => fetch(PUSH_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: cfg.code, to, title, body, url, tag }) }).catch(() => {}); // a missed nudge is not worth an error on screen
+// Opening a game clears its notifications from the phone
+const clearNotes = tag => navigator.serviceWorker?.getRegistration().then(r => r?.getNotifications({ tag })).then(ns => (ns || []).forEach(n => n.close())).catch(() => {});
 const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent), installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 
 /* ---------- page parts ---------- */
@@ -69,14 +83,100 @@ function gamePage(g) {
   if (!me()) { location.replace('./'); return false }
   document.title = GAMES[g] + ' · ألعاب بيت أمي حنان';
   document.body.insertAdjacentHTML('afterbegin', `<header class="top small"><a href="./" class="back">الرئيسية</a>
-    <h1>${GAMES[g]}</h1><span class="who">${face(prof(me()))} ${esc(me())}</span></header><div class="band" aria-hidden="true"></div>`);
+    <h1>${GAMES[g]}</h1><button class="snd" id="snd" aria-pressed="${FX.on}" aria-label="الصوت">${FX.on ? '🔊' : '🔇'}</button><span class="who">${face(prof(me()))} ${esc(me())}</span></header><div class="band" aria-hidden="true"></div>`);
+  $('#snd').onclick = () => { const on = FX.toggle(); $('#snd').textContent = on ? '🔊' : '🔇'; $('#snd').setAttribute('aria-pressed', on) };
   flush().catch(() => {});
+  watchTurns(g);
   return true;
+}
+
+/* ---------- in-app popups: while someone has the site open, a turn shows here instead of as a phone notification ---------- */
+function toast(html, href) {
+  document.querySelector('.toast')?.remove();
+  const el = document.createElement(href ? 'a' : 'div');
+  el.className = 'toast'; el.setAttribute('role', 'status'); el.innerHTML = html;
+  if (href) el.href = href;
+  document.body.append(el); FX.pop();
+  setTimeout(() => el.classList.add('out'), 6000); setTimeout(() => el.remove(), 6600);
+}
+let turnsSeen = null;
+async function watchTurns(page) {
+  if (!cfg.code || !me()) return;
+  const here = new URLSearchParams(location.search).get('id');
+  (await dbReady).watch('duels', all => {
+    const mine = Object.values(all || {}).filter(d => d && !d.done && (d.turn === me() || d.turn === '*') && (d.a === me() || d.b === me()));
+    const now = new Set(mine.map(d => d.id + ':' + (d.at || '')));
+    if (turnsSeen) mine.filter(d => !turnsSeen.has(d.id + ':' + (d.at || '')) && d.id !== here).forEach(d => {
+      const t = typeOf(d), o = d.a === me() ? d.b : d.a;
+      toast(`<b>${GAMES[t]}</b> دورك ضد ${esc(whoTxt(o))}. اضغط هني.`, `${t}.html?id=${encodeURIComponent(d.id)}`);
+    });
+    turnsSeen = now;
+  });
+}
+
+/* ---------- quick multiple-choice rounds (emoji, flags, the race): items are { show: html, right, options } ---------- */
+function choiceRound(g, items, { intro = '', timer = 0, share, onEnd } = {}) {
+  const K = `mh_${g}:${me()}:${L.today()}`, S = JSON.parse(LS(K) || 'null') || { i: 0, marks: [], sec: 0 };
+  const save = () => LSset(K, JSON.stringify(S));
+  let t0, clock;
+  if (!S.i && !doneToday(g)) track('open', g);
+  const dots = () => `<div class="dots" aria-label="${AR(Math.min(S.i + 1, items.length))} من ${AR(items.length)}">${items.map((_, k) => `<i class="${k < S.marks.length ? S.marks[k] ? 'ok' : 'no' : k === S.i ? 'now' : ''}"></i>`).join('')}</div>`;
+  function ask() {
+    if (S.i >= items.length) return end();
+    const q = items[S.i];
+    $('#app').innerHTML = `${dots()}${S.i ? '' : intro}<div class="show" id="qt">${q.show}</div>
+      ${timer ? '<div class="bar" aria-hidden="true"><i id="bar"></i></div>' : ''}
+      <div class="opts" role="group" aria-labelledby="qt">${q.options.map(o => `<button class="btn" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>
+      <p class="msg" id="msg" role="status"></p><div id="nx"></div>`;
+    document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => answer(b));
+    t0 = Date.now();
+    if (timer) { $('#bar').style.animationDuration = timer + 's'; clock = setTimeout(() => answer(null), timer * 1000) }
+  }
+  function answer(b) {
+    clearTimeout(clock);
+    const q = items[S.i], ok = !!b && b.dataset.o === q.right;
+    S.sec += Math.min(timer || 600, (Date.now() - t0) / 1000); S.marks.push(ok); S.i++; save();
+    document.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (x.dataset.o === q.right) x.classList.add('right') });
+    $('#bar')?.classList.add('stop');
+    if (ok) { FX.good(); FX.anim(b, 'pop') } else { FX.bad(); if (b) { b.classList.add('wrong'); FX.anim(b, 'shake') } }
+    $('#msg').textContent = ok ? 'صح!' : `${b ? '' : 'خلص الوقت! '}الجواب: ${q.right}`;
+    $('#nx').innerHTML = `<button class="btn main wide" id="next">${S.i < items.length ? 'اللي بعده' : 'النتيجة'}</button>`;
+    $('#next').focus(); $('#next').onclick = ask;
+  }
+  function end() {
+    const ok = S.marks.filter(Boolean).length, sec = Math.round(S.sec), replay = S.done;
+    S.done = true; save();
+    $('#app').innerHTML = `${dots()}<div id="after"></div><div id="more"></div>`;
+    if (replay) $('#after').innerHTML = `<p class="msg">خلصتها اليوم: ${AR(ok)} من ${AR(items.length)}. ترجع بكرة.</p>`;
+    else {
+      const first = finish(g, { ok, of: items.length, sec, pts: ok }), good = ok * 2 >= items.length;
+      endScreen(g, `${AR(ok)} من ${AR(items.length)}`, `${share} ${AR(ok)}/${AR(items.length)}\n‏${S.marks.map(m => m ? '🟦' : '🟥').join('')}`, first, ok, $('#after'), good ? (ok === items.length ? 'كاملة! 🏆' : 'كفو! 🎉') : null);
+      if (!good) FX.lose();
+    }
+    onEnd?.();
+  }
+  ask();
+}
+// A row of today's results for one game from the whole family, best first
+async function todayBoard(g, better, line) {
+  const day = L.today(), log = await (await dbReady).get('log/' + L.weekOf(day)) || {};
+  const have = new Set(Object.keys(log)), rows = L.counted(Object.values(log).concat(queue().filter(e => !have.has(e.id)))).filter(e => e.g === g && e.day === day).sort(better);
+  return rows.length ? `<h2>ترتيب اليوم</h2><ol class="facts board">${rows.map(e => `<li><span>${who(e.by)}</span><span>${line(e)}</span></li>`).join('')}</ol>` : '';
+}
+
+/* ---------- the end of a game: result, share, rating ---------- */
+// party: the celebration title, or null for none (a round with nothing to cheer)
+function endScreen(g, line, text, first, pts, el = $('#after'), party = 'كفو! 🎉') {
+  if (party) FX.celebrate(party, line.replace(/<[^>]+>/g, ''));
+  el.innerHTML = `<p class="msg">${line}${first ? ` · ${pl(pts, 'نقطة', 'نقاط')}` : ''}</p>
+    <p class="row"><button class="btn main" id="sh">شارك النتيجة</button><a class="btn" href="./">الرئيسية</a></p><div id="fun"></div>`;
+  $('#sh').onclick = () => shareText(text + '\n' + SITE, $('#sh'));
+  askFun($('#fun'), g);
 }
 // One tap after each game: this is how we learn which games are fun
 function askFun(el, g) {
   el.innerHTML = `<p class="fun-q" id="funq">عجبتك؟</p><div class="fun" role="group" aria-labelledby="funq">
-    ${[[3, '😍', 'وايد'], [2, '🙂', 'عادي'], [1, '😴', 'لا']].map(([v, e, t]) => `<button class="btn" data-v="${v}"><span aria-hidden="true">${e}</span> ${t}</button>`).join('')}</div>`;
+    ${[[3, '😍', 'حبيتها'], [2, '🙂', 'عادي'], [1, '😴', 'لا']].map(([v, e, t]) => `<button class="btn" data-v="${v}"><span aria-hidden="true">${e}</span> ${t}</button>`).join('')}</div>`;
   el.querySelectorAll('button').forEach(b => b.onclick = () => {
     track('rate', g, { v: +b.dataset.v }); flush().catch(() => {});
     el.innerHTML = '<p class="fun-q">وصل رأيك، شكرًا.</p>';

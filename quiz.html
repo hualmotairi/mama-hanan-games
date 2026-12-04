@@ -15,6 +15,7 @@
 <main id="app"></main>
 <script src="logic.js"></script>
 <script src="questions.js"></script>
+<script src="fx.js"></script>
 <script src="core.js"></script>
 <script type="module" src="db.js"></script>
 <script>
@@ -56,7 +57,7 @@ if (gamePage('quiz')) {
     const q = qs[i], ok = b.dataset.o === q.right;
     marks.push(ok);
     document.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (x.dataset.o === q.right) x.classList.add('right') });
-    if (!ok) b.classList.add('wrong');
+    if (!ok) { b.classList.add('wrong'); FX.bad(); FX.anim(b, 'shake') } else { FX.good(); FX.anim(b, 'pop') }
     $('#msg').textContent = ok ? 'صح!' : `الجواب: ${q.right}`;
     $('#nx').innerHTML = `<button class="btn main wide" id="next">${i < qs.length - 1 ? 'السؤال اللي بعده' : 'النتيجة'}</button>`;
     $('#next').focus();
@@ -65,6 +66,7 @@ if (gamePage('quiz')) {
   function end() {
     const ok = marks.filter(Boolean).length, sec = Math.round((Date.now() - t0) / 1000);
     const first = finish('quiz', { topic, ok, of: qs.length, pts: ok, sec });
+    ok >= qs.length / 2 ? FX.celebrate(ok === qs.length ? 'كاملة! 🏆' : 'كفو! 🎉', `${ok} من ${qs.length}`) : FX.lose();
     const text = `سؤال وجواب: ${topic} ${AR(ok)}/${AR(qs.length)}\n‏${marks.map(m => m ? '🟦' : '🟥').join('')}\n${SITE}`;
     $('#app').innerHTML = `${dots()}<p class="q" style="text-align:center">${AR(ok)} من ${AR(qs.length)}${first ? ` · ${pl(ok, 'نقطة', 'نقاط')}` : ''}</p>
       <p class="row"><button class="btn main" id="sh">شارك النتيجة</button><button class="btn" id="again">جولة ثانية</button><a class="btn" href="./">الدوري</a></p><div id="fun"></div>`;

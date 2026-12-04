@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أقرب رقم</title>
+<meta name="theme-color" content="#A3242B">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
+<script src="themes.js"></script>
+</head>
+<body>
+<main id="app"><p class="muted">جارِ التحميل…</p></main>
+<script src="logic.js"></script>
+<script src="content.js"></script>
+<script src="fx.js"></script>
+<script src="core.js"></script>
+<script type="module" src="db.js"></script>
+<script>
+if (gamePage('estimate')) {
+  const day = L.today(), K = `mh_est:${me()}:${day}`, qs = L.daily(ESTIMATES, 'est', day, 5);
+  const S = JSON.parse(LS(K) || 'null') || { i: 0, g: [] };
+  const save = () => LSset(K, JSON.stringify(S)), hit = k => L.near(S.g[k], qs[k][1]);
+  const num = n => n.toLocaleString('en');
+  if (!S.i && !doneToday('estimate')) track('open', 'estimate');
+  const dots = () => `<div class="dots">${qs.map((_, k) => `<i class="${k < S.g.length ? hit(k) ? 'ok' : 'no' : k === S.i ? 'now' : ''}"></i>`).join('')}</div>`;
+  function ask() {
+    if (S.i >= qs.length) return end();
+    const [q, , u] = qs[S.i];
+    $('#app').innerHTML = `${dots()}${S.i ? '' : '<p>5 أسئلة جوابها رقم. إذا كان تخمينك قريب (فرقه 20% أو أقل) تاخذ نقطة.</p>'}
+      <p class="q" id="qt">${esc(q)}</p>
+      <form id="f" class="est"><input id="n" inputmode="numeric" dir="ltr" required autocomplete="off" aria-labelledby="qt"><span>${esc(u)}</span><button class="btn main">ثبّت</button></form>
+      <p class="msg" id="msg" role="status"></p><div id="nx"></div>`;
+    $('#n').focus();
+    $('#f').onsubmit = e => {
+      e.preventDefault();
+      const raw = $('#n').value.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/[^\d]/g, '');
+      if (!raw) return;
+      S.g.push(+raw); S.i++; save();
+      const k = S.i - 1, [, a, unit] = qs[k], ok = hit(k), off = Math.round(Math.abs(S.g[k] - a) / a * 100);
+      $('#f').querySelectorAll('input, button').forEach(x => x.disabled = true);
+      ok ? FX.good() : FX.bad(); FX.anim($('#msg'), ok ? 'pop' : 'shake');
+      $('#msg').textContent = `الجواب: ${num(a)} ${unit}. ${ok ? (off ? `قريب! فرقك ${off}%، نقطة لك.` : 'بالضبط! 🎯') : `بعيد شوي، فرقك ${off}%.`}`;
+      $('#nx').innerHTML = `<button class="btn main wide" id="next">${S.i < qs.length ? 'اللي بعده' : 'النتيجة'}</button>`;
+      $('#next').focus(); $('#next').onclick = ask;
+    };
+  }
+  function end() {
+    const ok = qs.filter((_, k) => hit(k)).length, replay = S.done;
+    S.done = true; save();
+    $('#app').innerHTML = `${dots()}<ul class="facts">${qs.map(([q, a, u], k) => `<li><span>${esc(q)}</span><span>${hit(k) ? '✅' : '❌'} ${num(S.g[k])} (${num(a)})</span></li>`).join('')}</ul><div id="after"></div>`;
+    if (replay) return $('#after').innerHTML = '<p class="msg">خلصتها اليوم. ترجع بكرة بأسئلة جديدة.</p>';
+    const first = finish('estimate', { ok, of: qs.length, pts: ok });
+    endScreen('estimate', `${AR(ok)} من ${AR(qs.length)} قريبة`, `أقرب رقم 🎯 ${AR(ok)}/${AR(qs.length)}\n‏${qs.map((_, k) => hit(k) ? '🎯' : '❌').join('')}`, first, ok, $('#after'), ok >= 3 ? 'كفو! 🎉' : null);
+  }
+  ask();
+}
+</script>
+</body>
+</html>

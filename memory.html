@@ -14,6 +14,7 @@
 <body>
 <main id="app"></main>
 <script src="logic.js"></script>
+<script src="fx.js"></script>
 <script src="core.js"></script>
 <script type="module" src="db.js"></script>
 <script>
@@ -34,24 +35,18 @@ if (gamePage('memory')) {
   $('#mem').onclick = e => {
     const b = e.target.closest('[data-i]'), i = b && +b.dataset.i;
     if (!b || busy || S.done || S.got.includes(i) || open.includes(i)) return;
-    open.push(i); draw();
+    open.push(i); FX.tap(); draw();
     if (open.length < 2) return;
     S.moves++;
     const [a, c] = open;
-    if (deck[a] === deck[c]) { S.got.push(a, c); open = []; save(); draw(); if (S.got.length === 16) win(); return }
-    busy = true; save();
+    if (deck[a] === deck[c]) { FX.good(); S.got.push(a, c); open = []; save(); draw(); if (S.got.length === 16) win(); return }
+    busy = true; save(); FX.bad();
     setTimeout(() => { open = []; busy = false; draw() }, 800);
   };
   function win() {
     S.done = true; save(); clearInterval(tick);
     const pts = L.memoryPts(S.moves), first = finish('memory', { moves: S.moves, sec: S.sec, pts });
     endScreen('memory', `خلصتها بـ ${pl(S.moves, 'حركة', 'حركات')} في ${mmss(S.sec)}`, `لعبة الذاكرة 🃏 ${pl(S.moves, 'حركة', 'حركات')} ⏱ ${mmss(S.sec)}`, first, pts);
-  }
-  function endScreen(g, line, text, first, pts) {
-    $('#after').innerHTML = `<p class="msg">${line}${first ? ` · ${pl(pts, 'نقطة', 'نقاط')}` : ''}</p>
-      <p class="row"><button class="btn main" id="sh">شارك النتيجة</button><a class="btn" href="./">الدوري</a></p><div id="fun"></div>`;
-    $('#sh').onclick = () => shareText(text + '\n' + SITE, $('#sh'));
-    askFun($('#fun'), g);
   }
   draw();
   if (S.done) $('#after').innerHTML = `<p class="msg">خلصتها اليوم بـ ${pl(S.moves, 'حركة', 'حركات')}. ترجع بكرة بكروت جديدة.</p>`;

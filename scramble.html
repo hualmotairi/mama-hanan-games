@@ -15,6 +15,7 @@
 <main id="app"></main>
 <script src="logic.js"></script>
 <script src="words.js"></script>
+<script src="fx.js"></script>
 <script src="core.js"></script>
 <script type="module" src="db.js"></script>
 <script>
@@ -33,15 +34,15 @@ if (gamePage('scramble')) {
       <div class="scr" id="tiles">${mix.map((c, k) => `<button data-k="${k}" ${pick.includes(k) ? 'disabled' : ''}>${c}</button>`).join('')}</div>
       <p class="msg" id="msg" role="status"></p>
       <p class="row"><button class="btn" id="undo">رجّع حرف</button><button class="btn" id="skip">ما عرفتها</button></p>`;
-    $('#tiles').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { pick.push(+b.dataset.k); pick.length === mix.length ? check() : draw() } };
+    $('#tiles').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { pick.push(+b.dataset.k); FX.tap(); pick.length === mix.length ? check() : draw() } };
     $('#undo').onclick = () => { pick.pop(); draw() };
     $('#skip').onclick = () => { $('#msg').textContent = `الكلمة: ${P[S.i].w}`; next(false, 1400) };
   }
   function check() {
     const guess = pick.map(k => P[S.i].mix[k]).join('');
     draw();
-    if (guess === P[S.i].w) { $('#msg').textContent = 'صح!'; S.solved++; next(true, 700) }
-    else { $('#msg').textContent = 'مو هذي. جرّب ترتيب ثاني.'; setTimeout(() => { pick = []; draw() }, 900) }
+    if (guess === P[S.i].w) { $('#msg').textContent = 'صح!'; FX.good(); FX.anim($('#msg'), 'pop'); S.solved++; next(true, 700) }
+    else { $('#msg').textContent = 'مو هذي. جرّب ترتيب ثاني.'; FX.bad(); FX.anim($('#tiles'), 'shake'); setTimeout(() => { pick = []; draw() }, 900) }
   }
   function next(ok, wait) {
     document.querySelectorAll('#app button').forEach(b => b.disabled = true);
@@ -54,13 +55,7 @@ if (gamePage('scramble')) {
     $('#app').innerHTML = `<div class="dots">${S.marks.map(m => `<i class="${m ? 'ok' : 'no'}"></i>`).join('')}</div><div id="after"></div>`;
     if (replay) return $('#after').innerHTML = `<p class="msg">خلصتها اليوم: ${AR(S.solved)} من ${AR(P.length)}. ترجع بكرة بكلمات جديدة.</p>`;
     const first = finish('scramble', { ok: S.solved, of: P.length, sec: S.sec, pts: S.solved });
-    endScreen('scramble', `رتبت ${AR(S.solved)} من ${AR(P.length)} في ${mmss(S.sec)}`, `رتّب الحروف 🔤 ${AR(S.solved)}/${AR(P.length)} ⏱ ${mmss(S.sec)}\n‏${S.marks.map(m => m ? '🟦' : '🟥').join('')}`, first, S.solved);
-  }
-  function endScreen(g, line, text, first, pts) {
-    $('#after').innerHTML = `<p class="msg">${line}${first ? ` · ${pl(pts, 'نقطة', 'نقاط')}` : ''}</p>
-      <p class="row"><button class="btn main" id="sh">شارك النتيجة</button><a class="btn" href="./">الدوري</a></p><div id="fun"></div>`;
-    $('#sh').onclick = () => shareText(text + '\n' + SITE, $('#sh'));
-    askFun($('#fun'), g);
+    endScreen('scramble', `رتبت ${AR(S.solved)} من ${AR(P.length)} في ${mmss(S.sec)}`, `رتّب الحروف 🔤 ${AR(S.solved)}/${AR(P.length)} ⏱ ${mmss(S.sec)}\n‏${S.marks.map(m => m ? '🟦' : '🟥').join('')}`, first, S.solved, $('#after'), S.solved ? 'كفو! 🎉' : null);
   }
   draw();
   if (!S.done) tick = setInterval(() => { if (!document.hidden && $('#tm')) { S.sec++; $('#tm').textContent = mmss(S.sec); if (S.sec % 5 === 0) save() } }, 1000);

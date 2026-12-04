@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>منو قالها؟</title>
+<meta name="theme-color" content="#A3242B">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
+<script src="themes.js"></script>
+</head>
+<body>
+<main id="app"><p class="muted">جارِ التحميل…</p></main>
+<script src="logic.js"></script>
+<script src="content.js"></script>
+<script src="fx.js"></script>
+<script src="core.js"></script>
+<script type="module" src="db.js"></script>
+<script>
+if (gamePage('whosaid')) {
+  const day = L.today(), q = L.daily(PROMPTS, 'said', day)[0], P = `daily/${day}/said`, K = `mh_said:${me()}:${day}`;
+  const G = JSON.parse(LS(K) || '{}'); // my guesses: writer → the name I picked
+  let all = {}, db, reveal = null;
+  (async () => {
+    db = await dbReady;
+    setFam((await db.get('family')) || FAM);
+    if (!doneToday('whosaid')) track('open', 'whosaid');
+    db.watch(P, v => { all = v || {}; if (!reveal) draw() });
+  })().catch(e => { $('#app').innerHTML = `<p class="err">${esc(e.message)}</p>` });
+  function draw() {
+    if (!all[me()]) {
+      $('#app').innerHTML = `<p>كل واحد يجاوب على سؤال اليوم، وبعدين تخمّنون منو كتب كل جواب. الكتابة بنقطة، وكل تخمين صح بنقطة (لين 4).</p>
+        <form id="f" class="setup"><label for="t" class="q">${esc(q)}</label><textarea id="t" maxlength="100" rows="3" required></textarea><button class="btn main wide">أرسل جوابي</button></form>`;
+      $('#t').focus();
+      $('#f').onsubmit = async e => {
+        e.preventDefault();
+        const t = $('#t').value.trim(); if (!t) return;
+        $('#f button').disabled = true;
+        try { await db.set(`${P}/${me()}`, t.slice(0, 100)) } catch { $('#f button').disabled = false; return alert('ما انحفظ جوابك. تأكد من النت.') }
+        FX.good();
+      };
+      return;
+    }
+    const writers = L.shuffle(Object.keys(all).filter(n => n !== me()), L.rng(me() + day)), open = writers.filter(n => !(n in G));
+    const names = FAM.map(p => p.n).filter(n => n !== me());
+    if (open.length) {
+      const w = open[0];
+      $('#app').innerHTML = `<p class="muted">${esc(q)}</p><blockquote class="said">«${esc(all[w])}»</blockquote>
+        <p class="q" id="wq">منو كتبها؟</p><div class="pick" role="group" aria-labelledby="wq">${names.map(k => `<button class="btn" data-n="${esc(k)}">${who(k)}</button>`).join('')}</div>
+        <p class="msg" id="msg" role="status"></p><p class="muted">باقي ${AR(open.length)} من ${AR(writers.length)}</p>`;
+      document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
+        G[w] = b.dataset.n; LSset(K, JSON.stringify(G));
+        const ok = G[w] === w;
+        document.querySelectorAll('[data-n]').forEach(x => { x.disabled = true; if (x.dataset.n === w) x.classList.add('right') });
+        if (!ok) b.classList.add('wrong');
+        ok ? FX.good() : FX.bad();
+        $('#msg').innerHTML = ok ? 'صح!' : `لا، كتبها ${who(w)}`;
+        reveal = setTimeout(() => { reveal = null; draw() }, 1600);
+      });
+      return;
+    }
+    const right = writers.filter(n => G[n] === n).length;
+    $('#app').innerHTML = `<p class="muted">${esc(q)}</p><ul class="facts said-all"><li><span>${who(me())}</span><span>${esc(all[me()])}</span></li>
+      ${writers.map(n => `<li><span>${who(n)} ${G[n] === n ? '✅' : '❌'}</span><span>${esc(all[n])}</span></li>`).join('')}</ul><div id="after"></div>`;
+    if (!writers.length) return $('#after').innerHTML = '<p class="msg">ما أحد كتب غيرك للحين. أول ما يكتبون بتطلع أجوبتهم هني.</p>';
+    if (doneToday('whosaid')) return $('#after').innerHTML = '<p class="muted">إذا كتب أحد بعدين، تقدر تخمّن جوابه هني (للمتعة).</p>';
+    const pts = Math.min(4, 1 + right), first = finish('whosaid', { ok: right, of: writers.length, pts });
+    endScreen('whosaid', `عرفت ${AR(right)} من ${AR(writers.length)}`, `منو قالها؟ 🗨️ عرفت ${AR(right)} من ${AR(writers.length)}`, first, pts, $('#after'), right ? 'كفو! 🕵️' : null);
+  }
+}
+</script>
+</body>
+</html>

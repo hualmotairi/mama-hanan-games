@@ -14,6 +14,7 @@
 <body>
 <main id="app"></main>
 <script src="logic.js"></script>
+<script src="fx.js"></script>
 <script src="core.js"></script>
 <script type="module" src="db.js"></script>
 <script>
@@ -46,11 +47,11 @@ if (gamePage('search')) {
   $('#ws').onclick = e => {
     const b = e.target.closest('[data-i]'); if (!b || S.done) return;
     const i = +b.dataset.i;
-    if (start < 0 || start === i) { start = start === i ? -1 : i; return draw() }
+    if (start < 0 || start === i) { start = start === i ? -1 : i; FX.tap(); return draw() }
     const line = L.lineBetween(start, i, P.size), key = line && line.join();
     const w = line && P.words.find(x => !S.found.includes(x.w) && (x.cells.join() === key || x.cells.slice().reverse().join() === key));
     start = w ? -1 : i;
-    if (w) { S.found.push(w.w); save(); navigator.vibrate?.(30) }
+    if (w) { S.found.push(w.w); save(); FX.good() } else FX.tap();
     draw();
     if (S.found.length === P.words.length) win();
   };
@@ -58,12 +59,6 @@ if (gamePage('search')) {
     S.done = true; save(); clearInterval(tick);
     const first = finish('search', { theme, sec: S.sec, pts: 3 });
     endScreen('search', `لقيتها كلها في ${mmss(S.sec)}`, `دوّر الكلمات: ${theme} 🔎 ${mmss(S.sec)} ✅`, first, 3);
-  }
-  function endScreen(g, line, text, first, pts) {
-    $('#after').innerHTML = `<p class="msg">${line}${first ? ` · ${pl(pts, 'نقطة', 'نقاط')}` : ''}</p>
-      <p class="row"><button class="btn main" id="sh">شارك النتيجة</button><a class="btn" href="./">الدوري</a></p><div id="fun"></div>`;
-    $('#sh').onclick = () => shareText(text + '\n' + SITE, $('#sh'));
-    askFun($('#fun'), g);
   }
   draw();
   if (S.done) $('#after').innerHTML = `<p class="msg">خلصتها اليوم في ${mmss(S.sec)}. ترجع بكرة بموضوع جديد.</p>`;

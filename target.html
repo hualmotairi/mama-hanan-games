@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اوصل للرقم</title>
+<meta name="theme-color" content="#A3242B">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
+<script src="themes.js"></script>
+</head>
+<body>
+<main id="app"><p class="muted">جارِ التحميل…</p></main>
+<script src="logic.js"></script>
+<script src="fx.js"></script>
+<script src="core.js"></script>
+<script type="module" src="db.js"></script>
+<script>
+if (gamePage('target')) {
+  const day = L.today(), K = `mh_tgt:${me()}:${day}`, P = L.targetPuzzle('tgt' + day);
+  let S = JSON.parse(LS(K) || 'null') || { cards: P.nums.map((v, i) => ({ v, id: i })), hist: [], best: null };
+  let pick = null, op = null;
+  const save = () => LSset(K, JSON.stringify(S)), gap = v => Math.abs(v - P.goal);
+  const best = () => S.cards.reduce((b, c) => b == null || gap(c.v) < gap(b) ? c.v : b, S.best);
+  if (!S.hist.length && !doneToday('target')) track('open', 'target');
+  function draw(msg = '') {
+    const b = best();
+    $('#app').innerHTML = `<p>استخدم الأرقام والعمليات عشان توصل للرقم المطلوب. اختر رقم، بعدين عملية، بعدين رقم ثاني. كل رقم ينستخدم مرة وحدة.</p>
+      <p class="goal" aria-label="الرقم المطلوب ${P.goal}">${AR(P.goal)}</p>
+      <div class="cards" id="cards" role="group" aria-label="الأرقام">${S.cards.map(c => `<button data-c="${c.id}" aria-pressed="${pick === c.id}" class="${c.v === P.goal ? 'hit' : ''}">${AR(c.v)}</button>`).join('')}</div>
+      <div class="ops" id="ops" role="group" aria-label="العمليات">${['+', '-', '×', '÷'].map(o => `<button data-o="${o}" aria-pressed="${op === o}" ${S.done ? 'disabled' : ''}>${o === '-' ? '−' : o}</button>`).join('')}</div>
+      <p class="msg" id="msg" role="status">${msg || (b != null && !S.done ? `أقرب رقم عندك: ${AR(b)} (الفرق ${AR(gap(b))})` : '')}</p>
+      ${S.done ? '' : `<p class="row"><button class="btn" id="undo" ${S.hist.length ? '' : 'disabled'}>رجوع خطوة</button><button class="btn" id="reset">من جديد</button><button class="btn main" id="stop">خلصت</button></p>`}
+      <div id="after"></div>`;
+    if (S.done) return;
+    $('#cards').onclick = e => {
+      const btn = e.target.closest('[data-c]'); if (!btn) return;
+      const id = +btn.dataset.c;
+      if (pick == null || op == null || pick === id) { pick = pick === id ? null : id; op = pick == null ? null : op; FX.tap(); return draw() }
+      const a = S.cards.find(c => c.id === pick), b2 = S.cards.find(c => c.id === id), v = L.calc(a.v, op, b2.v);
+      if (v == null) { FX.bad(); return draw(op === '-' ? 'الطرح لازم يطلع أكبر من صفر.' : 'القسمة لازم تطلع بدون كسور.') }
+      S.hist.push(S.cards.map(c => ({ ...c })));
+      const nid = Math.max(...S.cards.map(c => c.id)) + 1;
+      S.cards = S.cards.filter(c => c.id !== a.id && c.id !== b2.id).concat({ v, id: nid });
+      const g = gap(v); if (S.best == null || g < gap(S.best)) S.best = v;
+      pick = nid; op = null; save();
+      if (v === P.goal) { FX.good(); return end() }
+      FX.pop(); draw();
+      FX.anim(document.querySelector(`[data-c="${nid}"]`), 'pop');
+    };
+    $('#ops').onclick = e => { const b2 = e.target.closest('[data-o]'); if (!b2 || pick == null) return; op = op === b2.dataset.o ? null : b2.dataset.o; FX.tap(); draw() };
+    $('#undo').onclick = () => { S.cards = S.hist.pop(); pick = op = null; save(); draw() };
+    $('#reset').onclick = () => { S.cards = P.nums.map((v, i) => ({ v, id: i })); S.hist = []; pick = op = null; save(); draw() };
+    $('#stop').onclick = () => { if (confirm('أكيد خلصت؟ بتنحسب أقرب نتيجة وصلت لها.')) end() };
+  }
+  function end(replay) {
+    const b = best(), g = b == null ? P.goal : gap(b), pts = L.targetPts(g);
+    S.done = true; save(); draw(b == null ? 'ما سويت ولا عملية.' : g ? `وصلت ${AR(b)}، الفرق ${AR(g)}.` : `وصلت ${AR(P.goal)} بالضبط! 🎯`);
+    if (replay) return $('#after').innerHTML = '<p class="msg">ترجع بكرة برقم جديد.</p>';
+    const first = finish('target', { goal: P.goal, best: b, gap: g, pts });
+    endScreen('target', g ? `الفرق ${AR(g)}` : 'بالضبط!', `اوصل للرقم 🎯 ${AR(P.goal)}: ${g ? `الفرق ${AR(g)}` : 'وصلته بالضبط ✅'}`, first, pts, $('#after'), g === 0 ? 'بالضبط! 🎯' : pts ? 'قريب! 👏' : null);
+  }
+  S.done ? end(true) : draw();
+}
+</script>
+</body>
+</html>

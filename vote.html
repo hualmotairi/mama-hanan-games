@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تصويت اليوم</title>
+<meta name="theme-color" content="#A3242B">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
+<script src="themes.js"></script>
+</head>
+<body>
+<main id="app"><p class="muted">جارِ التحميل…</p></main>
+<script src="logic.js"></script>
+<script src="content.js"></script>
+<script src="fx.js"></script>
+<script src="core.js"></script>
+<script type="module" src="db.js"></script>
+<script>
+if (gamePage('vote')) {
+  const day = L.today(), q = L.daily(VOTES, 'vote', day)[0], P = `daily/${day}/vote`;
+  let shown = false;
+  (async () => {
+    const db = await dbReady;
+    setFam((await db.get('family')) || FAM);
+    if (!doneToday('vote')) track('open', 'vote');
+    db.watch(P, v => draw(v || {}, db));
+  })().catch(e => { $('#app').innerHTML = `<p class="err">${esc(e.message)}</p>` });
+  function draw(v, db) {
+    const mine = v[me()], names = FAM.map(p => p.n), n = Object.keys(v).length, count = k => Object.values(v).filter(x => x === k).length;
+    if (!$('#v')) $('#app').innerHTML = `<p class="q">منو أكثر واحد ${esc(q)}؟</p><div id="v"></div><div id="after"></div>`; // live updates redraw only the votes
+    $('#v').innerHTML = (mine
+      ? `<ul class="bars">${names.slice().sort((a, b) => count(b) - count(a)).map(k => `<li><span>${who(k)}</span><i style="--w:${n ? count(k) / n * 100 : 0}%"></i><b>${AR(count(k))}</b></li>`).join('')}</ul>
+         <p class="muted">صوّت ${ppl(n)} للحين، والنتيجة تتغير لين آخر اليوم. صوتك راح لـ ${who(mine)}، وما أحد يشوف منو صوّت لمنو.</p>`
+      : `<p class="muted">اختر واحد من العائلة. تصويتك سري، وتشوف النتيجة بعد ما تصوّت. التصويت بنقطة.</p>
+         <div class="pick">${names.map(k => `<button class="btn" data-n="${esc(k)}">${who(k)}</button>`).join('')}</div>`);
+    document.querySelectorAll('[data-n]').forEach(b => b.onclick = async () => {
+      document.querySelectorAll('[data-n]').forEach(x => x.disabled = true);
+      try { await db.set(`${P}/${me()}`, b.dataset.n) } catch { return alert('ما انحفظ صوتك. تأكد من النت.') }
+      FX.good();
+    });
+    if (mine && !shown) {
+      shown = true;
+      if (!doneToday('vote')) {
+        const first = finish('vote', { pts: 1 });
+        endScreen('vote', 'انحسب صوتك', `تصويت اليوم 🗳️ منو أكثر واحد ${q}؟`, first, 1, $('#after'), null);
+      } else $('#after').innerHTML = '<p class="muted">في سؤال جديد بكرة.</p>';
+    }
+  }
+}
+</script>
+</body>
+</html>

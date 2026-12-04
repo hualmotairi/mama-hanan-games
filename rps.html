@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حجر ورقة مقص</title>
+<meta name="theme-color" content="#A3242B">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-title" content="ألعاب حنان">
+<script src="themes.js"></script>
+</head>
+<body>
+<main id="app"><p class="muted">جارِ التحميل…</p></main>
+<script src="logic.js"></script>
+<script src="match.js"></script>
+<script src="fx.js"></script>
+<script src="core.js"></script>
+<script type="module" src="db.js"></script>
+<script>
+if (gamePage('rps')) {
+  // shortcut: picks sit in the shared game record, so a curious player could read them in the database; fine for family, move to per-player paths if it matters
+  const E = { r: '✊', p: '✋', s: '✌️' }, NAME = { r: 'حجر', p: 'ورقة', s: 'مقص' };
+  const myKey = D => D.a === me() ? 'pa' : 'pb', them = D => D.a === me() ? D.b : D.a;
+  matchPage({
+    g: 'rps', icon: '✊✋✌️', intro: 'كل جولة تختار حجر أو ورقة أو مقص، واختيارك ما يبين لين يختار خصمك. أول واحد يفوز بـ 3 جولات يفوز.',
+    start: () => ({ turn: '*' }),
+    score: D => { const s = L.rpsScore(D.rounds || []); return [s.a, s.b] },
+    status: (D, mine) => D[myKey(D)] ? `اخترت ${E[D[myKey(D)]]}. ننطر ${esc(them(D))} يختار.` : 'اختر: حجر أو ورقة أو مقص',
+    view(D, mine) {
+      const last = (D.rounds || []).at(-1), n = (D.rounds || []).length;
+      const res = last && (last[0] === last[1] ? 'تعادل' : L.RPS[last[0]] === last[1] ? `الجولة لـ ${esc(D.a)}` : `الجولة لـ ${esc(D.b)}`);
+      return `${last ? `<div class="rps-last" aria-label="الجولة ${n}: ${esc(D.a)} ${NAME[last[0]]}، ${esc(D.b)} ${NAME[last[1]]}"><span>${E[last[0]]}</span><b>ضد</b><span>${E[last[1]]}</span></div><p class="muted" style="text-align:center">الجولة ${AR(n)}: ${res}</p>` : ''}
+        ${D.done ? '' : `<div class="rps" role="group" aria-label="اختيارك">${Object.keys(E).map(k => `<button class="btn" data-k="${k}" ${mine && !D[myKey(D)] ? '' : 'disabled'} aria-pressed="${D[myKey(D)] === k}"><span>${E[k]}</span>${NAME[k]}</button>`).join('')}</div>`}`;
+    },
+    bind: act => { document.querySelector('.rps')?.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) act(b.dataset.k) }) },
+    move(d, k, p) {
+      const mine = p === d.a ? 'pa' : 'pb', theirs = p === d.a ? 'pb' : 'pa';
+      if (d[mine] || !L.RPS[k]) return false;
+      d[mine] = k;
+      if (!d[theirs]) { d.turn = p === d.a ? d.b : d.a; return }
+      d.rounds = [...(d.rounds || []), [d.pa, d.pb]]; delete d.pa; delete d.pb;
+      const s = L.rpsScore(d.rounds);
+      if (s.a === 3 || s.b === 3) Object.assign(d, { done: true, winner: s.a === 3 ? d.a : d.b }); else d.turn = '*';
+    },
+    react(old, D) {
+      if ((D.rounds || []).length === (old.rounds || []).length) return;
+      const [a, b] = D.rounds.at(-1), mineFirst = D.a === me(), x = mineFirst ? a : b, y = mineFirst ? b : a;
+      x === y ? FX.tap() : L.RPS[x] === y ? FX.good() : FX.bad();
+      FX.anim(document.querySelector('.rps-last'), 'pop');
+    }
+  });
+}
+</script>
+</body>
+</html>

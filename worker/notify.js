@@ -32,7 +32,7 @@ export default {
     const out = (body, status = 200) => Response.json(body, { status, headers: CORS });
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     if (req.method !== 'POST') return out({ error: 'POST only' }, 405);
-    const { code, to, title, body, url } = await req.json().catch(() => ({}));
+    const { code, to, title, body, url, tag } = await req.json().catch(() => ({}));
     if (!/^[a-z0-9-]{4,40}$/.test(code || '') || typeof to !== 'string' || !to || to.length > 40) return out({ error: 'bad request' }, 400);
     const sa = JSON.parse(env.SA), auth = { authorization: 'Bearer ' + await accessToken(sa) };
     const fam = await (await fetch(`${DB}/f/${code}/family.json`, { headers: auth })).json();
@@ -44,7 +44,7 @@ export default {
     for (const [k, token] of Object.entries(tokens)) {
       const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
         method: 'POST', headers: { ...auth, 'content-type': 'application/json' },
-        body: JSON.stringify({ message: { token, notification: { title: String(title || '').slice(0, 80), body: String(body || '').slice(0, 200) }, webpush: { fcm_options: { link } } } })
+        body: JSON.stringify({ message: { token, notification: { title: String(title || '').slice(0, 80), body: String(body || '').slice(0, 200) }, webpush: { fcm_options: { link }, notification: typeof tag === 'string' && tag ? { tag: tag.slice(0, 60), renotify: true } : {} } } })
       });
       if (r.ok) sent++;
       else if (r.status === 404) await fetch(`${path}/${encodeURIComponent(k)}.json`, { method: 'DELETE', headers: auth }); // phone unsubscribed or app removed

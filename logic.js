@@ -158,15 +158,20 @@ L.memoryPts = moves => moves <= 14 ? 3 : moves <= 20 ? 2 : 1;
 
 /* ---------- number merge, 4 by 4: slide, equal tiles join ---------- */
 // dir: 0 left, 1 right, 2 up, 3 down. Returns the new grid and the points made, or null when nothing moves
+// to[i] = the cell the tile at i slides into (for the animation); merged = cells where two tiles became one
 L.slide = (g, dir) => {
-  const out = Array(16).fill(0); let gained = 0;
+  const out = Array(16).fill(0), to = {}, merged = []; let gained = 0;
   for (let k = 0; k < 4; k++) {
     const idx = [0, 1, 2, 3].map(i => dir < 2 ? k * 4 + (dir ? 3 - i : i) : (dir === 3 ? 3 - i : i) * 4 + k);
-    const vals = idx.map(i => g[i]).filter(Boolean), res = [];
-    for (let i = 0; i < vals.length; i++) if (vals[i] === vals[i + 1]) { res.push(vals[i] * 2); gained += vals[i] * 2; i++ } else res.push(vals[i]);
+    const from = idx.filter(i => g[i]), res = [];
+    for (let i = 0; i < from.length; i++) {
+      const d = idx[res.length];
+      to[from[i]] = d;
+      if (g[from[i]] === g[from[i + 1]]) { to[from[i + 1]] = d; merged.push(d); res.push(g[from[i]] * 2); gained += g[from[i]] * 2; i++ } else res.push(g[from[i]]);
+    }
     idx.forEach((i, j) => out[i] = res[j] || 0);
   }
-  return out.every((v, i) => v === g[i]) ? null : { grid: out, gained };
+  return out.every((v, i) => v === g[i]) ? null : { grid: out, gained, to, merged };
 };
 L.spawn = (g, r) => { const free = g.map((v, i) => v ? -1 : i).filter(i => i >= 0); if (free.length) g[free[r() * free.length | 0]] = r() < .9 ? 2 : 4; return g };
 L.canMove = g => [0, 1, 2, 3].some(d => L.slide(g, d));
@@ -176,11 +181,11 @@ L.mergePts = top => top >= 1024 ? 4 : top >= 512 ? 3 : top >= 256 ? 2 : 1;
 L.counted = events => {
   const seen = new Set();
   return events.filter(e => e.t === 'play').sort((a, b) => a.at < b.at ? -1 : 1)
-    .filter(e => { const k = e.by + '|' + e.g + '|' + e.day; if (seen.has(k)) return false; seen.add(k); return true });
+    .filter(e => { const k = e.by + '|' + e.g + '|' + e.day + '|' + (e.m || ''); if (seen.has(k)) return false; seen.add(k); return true }); // m: each predicted match counts on its own
 };
 // Each finished duel as one result per player: win 4, draw 2, loss 1
 L.duelResults = duels => duels.filter(d => d.done).flatMap(d => [d.a, d.b].map(p => ({
-  t: 'play', g: 'duel', by: p, vs: p === d.a ? d.b : d.a, day: d.endDay, at: d.endAt,
+  t: 'play', g: ['c4', 'ships', 'rps'].includes(d.type) ? d.type : 'duel', by: p, vs: p === d.a ? d.b : d.a, day: d.endDay, at: d.endAt,
   win: d.winner == null ? null : d.winner === p, pts: d.winner == null ? 2 : d.winner === p ? 4 : 1
 })));
 L.league = (events, duels, week) => {
@@ -199,5 +204,64 @@ L.bestStreak = days => {
   n.forEach((d, i) => { run = i && d === n[i - 1] + 1 ? run + 1 : 1; best = Math.max(best, run) });
   return best;
 };
+
+/* ---------- newer daily games ---------- */
+// Daily pick from a list: the same item for everyone, a fresh order each lap through the list
+L.daily = (list, tag, day, n = 1) => { const lap = Math.floor(L.dayNum(day) * n / list.length), w = L.shuffle(list, L.rng(tag + lap)), at = L.dayNum(day) * n % list.length; return [...Array(n)].map((_, k) => w[(at + k) % w.length]) };
+// Multiple choice: the right answer plus wrong ones from the same pool, in a seeded order
+L.choices = (right, pool, r, n = 4) => L.shuffle([right, ...L.shuffle(pool.filter(x => x !== right), r).slice(0, n - 1)], r);
+// Four groups: 4 points, minus one per mistake; 0 if four mistakes end the game first
+L.groupsPts = (solved, mistakes) => solved === 4 ? Math.max(1, 4 - mistakes) : 0;
+// Reach the number: six numbers and a goal that the numbers can surely make
+L.targetPuzzle = seed => {
+  const r = L.rng(seed), big = L.shuffle([25, 50, 75, 100], r), small = L.shuffle([1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10], r);
+  const nb = r() < .5 ? 1 : 2, nums = [...big.slice(0, nb), ...small.slice(0, 6 - nb)].sort((a, b) => a - b);
+  for (;;) {
+    const order = L.shuffle(nums, r), steps = 3 + (r() * 3 | 0);
+    let acc = order[0];
+    for (let k = 1; k <= steps && k < order.length; k++) {
+      const x = order[k], op = r() * 4 | 0;
+      acc = op === 0 ? acc + x : op === 1 && acc > x ? acc - x : op === 2 && acc * x < 1000 ? acc * x : op === 3 && acc % x === 0 ? acc / x : acc + x;
+    }
+    if (acc >= 101 && acc <= 999) return { nums, goal: acc };
+  }
+};
+L.calc = (a, op, b) => op === '+' ? a + b : op === '-' ? (a > b ? a - b : null) : op === '×' ? a * b : b && a % b === 0 ? a / b : null;
+L.targetPts = gap => gap === 0 ? 3 : gap <= 5 ? 2 : gap <= 10 ? 1 : 0;
+// Closest number: a point when the guess is within 20% of the answer
+L.near = (guess, ans) => Math.abs(guess - ans) <= Math.abs(ans) * .2;
+
+/* ---------- two-phone games beyond dots and boxes ---------- */
+// Four in a row: 7 columns, 6 rows, row 0 at the top; cells hold 'a', 'b' or ''
+L.c4Drop = (cells, col) => { for (let r = 5; r >= 0; r--) if (!cells[r * 7 + col]) return r * 7 + col; return -1 };
+L.c4Line = cells => {
+  for (let i = 0; i < 42; i++) for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    const r = i / 7 | 0, c = i % 7, line = [0, 1, 2, 3].map(k => [r + dr * k, c + dc * k]);
+    if (cells[i] && line.every(([y, x]) => y >= 0 && y < 6 && x >= 0 && x < 7 && cells[y * 7 + x] === cells[i])) return line.map(([y, x]) => y * 7 + x);
+  }
+  return null;
+};
+// Battleships: ships laid out at random on a 6x6 sea, straight and without overlapping
+L.fleet = (seed, n = 6, sizes = [4, 3, 2, 2]) => {
+  const r = L.rng(seed), used = new Set(), out = [];
+  for (const len of sizes) for (;;) {
+    const across = r() < .5, row = r() * (across ? n : n - len + 1) | 0, col = r() * (across ? n - len + 1 : n) | 0;
+    const cells = [...Array(len)].map((_, k) => across ? row * n + col + k : (row + k) * n + col);
+    if (cells.some(c => used.has(c))) continue;
+    cells.forEach(c => used.add(c)); out.push(cells); break;
+  }
+  return out;
+};
+L.sunk = (ship, shots) => ship.every(c => shots.includes(c));
+// Rock paper scissors: first to 3 round wins; a round is [a's pick, b's pick]
+L.RPS = { r: 's', p: 'r', s: 'p' };
+L.rpsScore = rounds => rounds.reduce((t, [a, b]) => (L.RPS[a] === b ? t.a++ : L.RPS[b] === a && t.b++, t), { a: 0, b: 0 });
+
+/* ---------- family games ---------- */
+// Predict the score: 3 for the exact score, 1 for the right winner or draw
+L.predictPts = ([x, y], [fx, fy]) => x === fx && y === fy ? 3 : Math.sign(x - y) === Math.sign(fx - fy) ? 1 : 0;
+L.predictResults = matches => matches.filter(m => m.final).flatMap(m => Object.entries(m.picks || {}).map(([by, p]) => ({
+  t: 'play', g: 'predict', m: m.id, by, day: m.endDay, at: m.endAt, pts: L.predictPts(p, m.final)
+})));
 
 if (typeof module !== 'undefined') module.exports = L;

@@ -33,6 +33,12 @@ const DB = {
   watchDuel: (id, cb) => onValue(r('duels/' + id), s => cb(duelOf(s.val()))),
   // fn gets the latest game and returns it changed, or undefined to cancel (not your turn, line taken)
   moveDuel: (id, fn) => runTransaction(r('duels/' + id), d => d ? fn(duelOf(d)) : d).then(x => x.committed),
+  // Generic access under the family code, for the newer games
+  get: async p => (await get(r(p))).val(),
+  set: (p, v) => set(r(p), v),
+  update: (p, v) => update(r(p), v),
+  watch: (p, cb) => onValue(r(p), s => cb(s.val())),
+  tx: (p, fn) => runTransaction(r(p), fn).then(x => x.committed),
   // Turns on "your turn" notifications for a player on this phone; returns false when the phone can't do them
   pushOn: async name => {
     const { getMessaging, getToken, isSupported } = await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging.js');

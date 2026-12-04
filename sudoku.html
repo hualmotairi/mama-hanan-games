@@ -14,6 +14,7 @@
 <body>
 <main id="app"></main>
 <script src="logic.js"></script>
+<script src="fx.js"></script>
 <script src="core.js"></script>
 <script type="module" src="db.js"></script>
 <script>
@@ -43,7 +44,7 @@ if (gamePage('sudoku')) {
       <p class="row"><button class="btn" id="hint">تلميح (يزيد 30 ثانية)</button><button class="btn" id="lvls">الصعوبة</button></p><div id="after"></div>`;
     $('#sud').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { sel = +b.dataset.i; draw() } };
     $('#pad').onclick = e => { const b = e.target.closest('[data-v]'); if (b) put(+b.dataset.v) };
-    $('#hint').onclick = () => { if (sel >= 0 && !P.puzzle[sel]) { S.hints++; S.sec += 30; S.cells[sel] = P.solution[sel]; save(); check() } };
+    $('#hint').onclick = () => { if (sel >= 0 && !P.puzzle[sel]) { S.hints++; S.sec += 30; S.cells[sel] = P.solution[sel]; FX.pop(); save(); check() } };
     $('#lvls').onclick = vLevels;
     if (!S.done) tick = setInterval(() => { if (!document.hidden) { S.sec++; $('#tm').textContent = mmss(S.sec); if (S.sec % 5 === 0) save() } }, 1000);
     draw(); if (S.done) won(true);
@@ -51,8 +52,13 @@ if (gamePage('sudoku')) {
   const save = () => LSset(K(lv), JSON.stringify(S));
   function put(v) {
     if (S.done || sel < 0 || P.puzzle[sel]) return;
-    S.cells[sel] = v; save(); check();
+    const was = full(v);
+    S.cells[sel] = v; save();
+    if (v && L.conflicts(S.cells.slice()).has(sel)) FX.bad(); else if (v && !was && full(v)) FX.good(); else FX.tap();
+    check();
   }
+  // a digit is finished when all its places are filled correctly
+  const full = v => v > 0 && S.cells.filter((x, i) => x === v && x === P.solution[i]).length === N;
   function check() {
     draw();
     if (S.cells.every((v, i) => v === P.solution[i])) { S.done = true; save(); clearInterval(tick); won() }
@@ -62,6 +68,7 @@ if (gamePage('sudoku')) {
     const bad = L.conflicts(S.cells.slice()), R = sel / N | 0, C = sel % N, B = box(sel), v = S.cells[sel];
     $('#tm').textContent = mmss(S.sec);
     $('#sud').style.gridTemplateColumns = `repeat(${N}, 1fr)`;
+    document.querySelectorAll('#pad [data-v]').forEach(b => b.hidden = full(+b.dataset.v));
     $('#sud').innerHTML = S.cells.map((x, i) => {
       const r = i / N | 0, c = i % N, b = box(i);
       const cls = [P.puzzle[i] && 'given', c % bw === bw - 1 && c < N - 1 && 'br', r % bh === bh - 1 && r < N - 1 && 'bb', i === sel ? 'sel' : v && x === v ? 'same' : sel >= 0 && (r === R || c === C || b === B) && 'peer', bad.has(i) && 'bad'].filter(Boolean).join(' ');
@@ -72,6 +79,7 @@ if (gamePage('sudoku')) {
     const pts = L.LEVELS[lv].pts;
     const first = replay ? false : finish('sudoku', { lv, sec: S.sec, pts, hints: S.hints });
     $('#pad').hidden = true; $('#hint').hidden = true;
+    if (!replay) FX.celebrate('انحلّت! 🎉', `${L.LEVELS[lv].name} في ${mmss(S.sec)}`);
     const text = `سودوكو ${L.LEVELS[lv].name} ⏱ ${mmss(S.sec)} ✅${S.hints ? ' (' + AR(S.hints) + ' تلميح)' : ''}\n${SITE}`;
     $('#after').innerHTML = `<p class="msg">انحلّت في ${mmss(S.sec)}${first ? ` · ${pl(pts, 'نقطة', 'نقاط')}` : ''}</p>
       <p class="row"><button class="btn main" id="sh">شارك النتيجة</button><a class="btn" href="./">الدوري</a></p><div id="fun"></div>`;

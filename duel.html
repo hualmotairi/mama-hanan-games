@@ -14,6 +14,7 @@
 <body>
 <main id="app"><p class="muted">جارِ التحميل…</p></main>
 <script src="logic.js"></script>
+<script src="fx.js"></script>
 <script src="core.js"></script>
 <script type="module" src="db.js"></script>
 <script>
@@ -29,7 +30,7 @@ if (gamePage('duel')) {
     if (!cfg.code) { $('#app').innerHTML = '<p>هذا التلفون مو مربوط. افتح الصفحة الرئيسية أول.</p>'; return }
     const db = await dbReady, data = await db.all();
     setFam(data.family || FAM); // new players may have joined since the home page was opened
-    const mine = (await db.duels()).filter(d => d.a === me() || d.b === me());
+    const mine = (await db.duels()).filter(d => typeOf(d) === 'duel' && (d.a === me() || d.b === me()));
     const going = mine.filter(d => !d.done).sort((x, y) => (y.turn === me()) - (x.turn === me()));
     const rivals = FAM.filter(p => p.n !== me());
     $('#app').innerHTML = `<p>صفّوا خطوط بين النقاط. اللي يسكّر مربع ياخذه ويلعب مرة ثانية. كل واحد يلعب من تلفونه، وفي أي وقت.</p>
@@ -47,18 +48,22 @@ if (gamePage('duel')) {
     const nid = Date.now().toString(36), now = new Date().toISOString();
     const d = { id: nid, a: me(), b: opp, n, turn: me(), created: now, at: now };
     try { await (await dbReady).createDuel(d) } catch { return alert('ما قدرنا نبدأ المواجهة. تأكد من النت.') }
-    await notify(opp, 'المربعات ▦', `${me()} يتحداك. أنت اللي بعده.`, `${SITE}duel.html?id=${nid}`);
+    await notify(opp, 'المربعات ▦', `${me()} يتحداك. أنت اللي بعده.`, `${SITE}duel.html?id=${nid}`, 'duel-' + nid);
     location.search = '?id=' + nid;
   }
 
   /* ---------- a game ---------- */
   // Live: the board redraws the moment either phone moves
   async function watch() {
+    clearNotes('duel-' + id);
     (await dbReady).watchDuel(id, d => {
       if (!d) { $('#app').innerHTML = '<p>ما لقينا هذي المواجهة.</p><a class="btn" href="duel.html">المواجهات</a>'; return }
-      const flipped = D && D.turn !== me() && d.turn === me() && !d.done;
+      const flipped = D && D.turn !== me() && d.turn === me() && !d.done, ended = D && !D.done && d.done;
+      const gotBox = D && Object.keys(d.boxes).length > Object.keys(D.boxes).length, moved = D && d.last !== D.last;
       D = d; draw();
-      if (flipped) { navigator.vibrate?.(200); if (document.hidden) document.title = 'دورك! · المربعات' }
+      if (ended) d.winner === me() ? FX.celebrate('فزت! 🏆', `${AR(count(me()))} - ${AR(count(other()))}`) : d.winner ? FX.lose() : FX.celebrate('تعادل!');
+      else if (gotBox) FX.good(); else if (moved) FX.tap();
+      if (flipped) { FX.pop(); if (document.hidden) document.title = 'دورك! · المربعات' }
     });
   }
   function draw() {
@@ -113,7 +118,7 @@ if (gamePage('duel')) {
       if (d.done) passed = true;
       return d;
     }).catch(() => null);
-    if (ok && passed) notify(other(), 'المربعات ▦', D.done ? `خلصت المواجهة ضد ${me()}. شوف النتيجة.` : `دورك ضد ${me()}`, link());
+    if (ok && passed) notify(other(), 'المربعات ▦', D.done ? `خلصت المواجهة ضد ${me()}. شوف النتيجة.` : `دورك ضد ${me()}`, link(), 'duel-' + id);
     if (ok === null) $('#msg').textContent = 'ما انحفظت الحركة. تأكد من النت وجرّب مرة ثانية.';
   }
   document.title = 'المربعات · ألعاب بيت أمي حنان';
