@@ -12,7 +12,7 @@ Family game site (Arabic, RTL, phone first) for 7 players aged 17 to 54. Test ve
 
 ## Files
 - `logic.js` pure rules and stats (tested by `node tests/logic.test.js`); `core.js` offline queue, profiles, share and fun rating; `db.js` Firebase (module, resolves `dbReady`); one page per game.
-- `content.js` groups, emoji, flags, estimates, vote and who-said-it prompts (tested for repeats); `allowed.js` guesses: every 5-letter word in the 50,000 most used words of FrequencyWords (CC BY-SA 4.0), no «ال» words, plus Gulf everyday words, our game words and the answers: about 10,600. A 3,000-word cut refused too many real words; the owner asked for the big list back (2026-12-07). Answers stay clear, modern words.
+- `content.js` groups, emoji, flags, estimates, vote and who-said-it prompts (tested for repeats); `allowed.js` guesses: every 5-letter word in the 50,000 most used words of FrequencyWords (CC BY-SA 4.0), «ال» words included (owner, 2026-12-07), plus Gulf everyday words, our game words and the answers: about 11,600. A 3,000-word cut refused too many real words; the owner asked for the big list back (2026-12-07). Answers stay clear, modern words.
 - `fx.js` Web Audio sounds and the win celebration (canvas-confetti from jsDelivr); `match.js` shared two-phone game page (c4, ships, rps; dots and boxes keeps `duel.html`). Two-phone games all live under `duels/<id>` with `type`.
 - Family games write under `daily/<day>/vote|said/<name>` and `predict/<id>`.
 - `words.js` answers: `WORDS_KW` Kuwaiti and Gulf words (shown two days out of three, owner's preference) and `WORDS_EASY` modern everyday words. `WORDS_OLD` only keeps 2026-12-04 stable; delete after that day.
