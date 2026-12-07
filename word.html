@@ -73,7 +73,7 @@ if (gamePage('word')) {
     $('#msg').textContent = win ? `${['ممتاز!', 'رهيب!', 'حلو!', 'زين!', 'لحقتها!', 'على آخر نفس!'][n - 1]} ${pl(pts, 'نقطة', 'نقاط')}` : `الكلمة كانت «${ans}». هاردلك! بكرة تعوضها.`;
     // ‏ keeps each emoji row right-to-left in the chat, like the board
     const rows = saved.guesses.map(g => '‏' + L.score(g, ans).map(m => ['⬜', '🟧', '🟦'][m]).join('')).join('\n');
-    const text = `كلمة اليوم ${win ? AR(n) : '✗'}/6\n${rows}\n${SITE}`;
+    const text = `كلمة اليوم ${win ? AR(n) : '✗'}/6\n${rows}`;
     $('#after').innerHTML = `<p class="row"><button class="btn main" id="sh">شارك النتيجة</button><a class="btn" href="./">الدوري</a></p><div id="fun"></div>`;
     $('#sh').onclick = () => shareText(text, $('#sh'));
     askFun($('#fun'), 'word');

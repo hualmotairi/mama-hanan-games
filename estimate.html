@@ -53,7 +53,7 @@ if (gamePage('estimate')) {
     $('#app').innerHTML = `${dots()}<ul class="facts">${qs.map(([q, a, u], k) => `<li><span>${esc(q)}</span><span>${hit(k) ? '✅' : '❌'} ${num(S.g[k])} (${num(a)})</span></li>`).join('')}</ul><div id="after"></div>`;
     if (replay) return $('#after').innerHTML = '<p class="msg">خلصتها اليوم. ترجع بكرة بأسئلة جديدة.</p>';
     const first = finish('estimate', { ok, of: qs.length, pts: ok });
-    endScreen('estimate', `${AR(ok)} من ${AR(qs.length)} قريبة`, `أقرب رقم 🎯 ${AR(ok)}/${AR(qs.length)}\n‏${qs.map((_, k) => hit(k) ? '🎯' : '❌').join('')}`, first, ok, $('#after'), ok >= 3 ? 'كفو! 🎉' : null);
+    endScreen('estimate', `${AR(ok)} من ${AR(qs.length)} قريبة`, `أقرب رقم 📏 ${AR(ok)}/${AR(qs.length)}\n‏${qs.map((_, k) => hit(k) ? '🟦' : '🟥').join('')}`, first, ok, $('#after'), ok >= 3 ? 'كفو! 🎉' : null);
   }
   ask();
 }

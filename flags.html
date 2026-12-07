@@ -23,7 +23,7 @@ if (gamePage('flags')) {
   const items = L.daily(FLAGS, 'flag', day, 6).map(([c, n]) => ({
     show: `<p class="big-emoji flag" role="img" aria-label="علم">${flagOf(c)}</p>`, right: n, options: L.choices(n, FLAGS.map(f => f[1]), r)
   }));
-  choiceRound('flags', items, { intro: '<p>6 أعلام. علم أي دولة؟ كل جواب صح بنقطة.</p>', share: 'خمّن العلم 🏳️' });
+  choiceRound('flags', items, { intro: '<p>6 أعلام. علم أي دولة؟ كل جواب صح بنقطة.</p>', share: 'خمّن العلم 🌍' });
 }
 </script>
 </body>

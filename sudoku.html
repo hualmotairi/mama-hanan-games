@@ -79,7 +79,7 @@ if (gamePage('sudoku')) {
     const first = replay ? false : finish('sudoku', { lv, sec: S.sec, pts, hints: S.hints });
     $('#pad').hidden = true; $('#hint').hidden = true;
     if (!replay) FX.celebrate('حليتها! 🎉', `${L.LEVELS[lv].name} في ${mmss(S.sec)}`);
-    const text = `سودوكو ${L.LEVELS[lv].name} ⏱ ${mmss(S.sec)} ✅${S.hints ? ' (' + AR(S.hints) + ' تلميح)' : ''}\n${SITE}`;
+    const text = `سودوكو 9️⃣ ${L.LEVELS[lv].name} ⏱ ${mmss(S.sec)} ✅${S.hints ? ' (' + AR(S.hints) + ' تلميح)' : ''}`;
     $('#after').innerHTML = `<p class="msg">حليتها في ${mmss(S.sec)}${first ? ` · ${pl(pts, 'نقطة', 'نقاط')}` : ''}</p>
       <p class="row"><button class="btn main" id="sh">شارك النتيجة</button><a class="btn" href="./">الدوري</a></p><div id="fun"></div>`;
     $('#sh').onclick = () => shareText(text, $('#sh'));

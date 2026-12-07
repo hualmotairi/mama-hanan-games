@@ -96,7 +96,7 @@ if (gamePage('duel')) {
     $('.dbx').onkeydown = e => { const l = e.target.dataset?.l; if (l && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); move(l) } };
     const after = $('#after');
     if (D.done) {
-      const text = `المربعات ▦ ${whoTxt(D.a)} ${AR(count(D.a))} - ${AR(count(D.b))} ${whoTxt(D.b)}${D.winner ? ' 🏆 ' + D.winner : ''}\n${SITE}`;
+      const text = `المربعات ▦ ${whoTxt(D.a)} ${AR(count(D.a))} - ${AR(count(D.b))} ${whoTxt(D.b)}${D.winner ? ' 🏆 ' + D.winner : ''}`;
       after.innerHTML = `<p class="row"><button class="btn main" id="sh">شارك النتيجة</button><button class="btn" id="re">مواجهة ثانية</button><a class="btn" href="./">الدوري</a></p><div id="fun"></div>`;
       $('#sh').onclick = () => shareText(text, $('#sh'));
       $('#re').onclick = () => create(other(), L.dbSize(D));

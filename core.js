@@ -232,7 +232,7 @@ function endScreen(g, line, text, first, pts, el = $('#after'), party = 'كفو!
   if (party) FX.celebrate(party, line.replace(/<[^>]+>/g, ''));
   el.innerHTML = `<div id="fun"></div><p class="msg">${line}${first ? ` · ${pl(pts, 'نقطة', 'نقاط')}` : ''}</p>
     <p class="row"><button class="btn main" id="sh">شارك النتيجة</button><a class="btn" href="./">الرئيسية</a></p>`;
-  $('#sh').onclick = () => shareText(text + '\n' + SITE, $('#sh'));
+  $('#sh').onclick = () => shareText(text, $('#sh'));
   askFun($('#fun'), g);
 }
 // One tap tells us which games are fun. It works mid-game too (someone may quit a dull game), and a later tap replaces the earlier one:

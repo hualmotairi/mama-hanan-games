@@ -65,7 +65,7 @@ function matchPage(R) {
     R.bind(act);
     const after = $('#after');
     if (D.done) {
-      const text = `${GAMES[g]} ${R.icon} ${whoTxt(D.a)} ${scoreLine() || 'ضد'} ${whoTxt(D.b)}${D.winner ? ' 🏆 ' + D.winner : ''}\n${SITE}`;
+      const text = `${GAMES[g]} ${R.icon} ${whoTxt(D.a)} ${scoreLine() || 'ضد'} ${whoTxt(D.b)}${D.winner ? ' 🏆 ' + D.winner : ''}`;
       after.innerHTML = `<p class="row"><button class="btn main" id="sh">شارك النتيجة</button><button class="btn" id="re">مواجهة ثانية</button><a class="btn" href="./">الرئيسية</a></p><div id="fun"></div>`;
       $('#sh').onclick = () => shareText(text, $('#sh'));
       $('#re').onclick = () => create(other());
