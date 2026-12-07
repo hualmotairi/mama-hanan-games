@@ -8,6 +8,7 @@ Family game site (Arabic, RTL, phone first) for 7 players aged 17 to 54. Test ve
 - Site: public repo `hualmotairi/mama-hanan-games`, GitHub Pages at https://hualmotairi.github.io/mama-hanan-games/
 - Data: Firebase Realtime Database, project `mama-hanan-games` (Spark free plan, europe-west1), owned by the user's Google account. Phones sign in anonymously; everything sits under `f/<family code>/`. Rules allow read/write only for signed-in users at a known code; listing codes is denied. The family code is never committed: phones type it once or open the invite link `.../#k=<code>`.
 - Layout under the code: `family` (array of {n, e, c, a: DiceBear SVG data URI, t: theme key or auto/custom, tc: two custom colours}), `log/<week Sunday>/<event id>` (play, open, rate, pick), `duels/<id>` (live dots and boxes, moves by transaction).
+- The Firebase web key in `db.js` is public by design (GitHub flags it). Since 2026-12-07 it only works from `hualmotairi.github.io/*` and `mama-hanan-games.firebaseapp.com/*`; scripts that call Google sign-in must send `Referer: https://hualmotairi.github.io/mama-hanan-games/`.
 - The old GitHub data repo `hualmotairi/mama-hanan-games-data` was copied to Firebase on 2026-12-04 and is kept only as a backup.
 
 ## Files
